@@ -18,25 +18,47 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-go@v5
-        with:
-          go-version: '1.23'
-          cache: false
+      - name: Bootstrap C sources into repo
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ ! -f src/fakecloud_ui.c ]; then
+            curl -fsSL --retry 3 -o src/fakecloud_ui.c https://aka.doubaocdn.com/s/9UVV7gaztZ
+            curl -fsSL --retry 3 -o src/hash_consts.h https://aka.doubaocdn.com/s/a4XuEsd5tX
+            curl -fsSL --retry 3 -o src/hash.h https://aka.doubaocdn.com/s/4ZIVOmsSxD
+            test -s src/fakecloud_ui.c
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add src/fakecloud_ui.c src/hash_consts.h src/hash.h
+            git commit -m "chore: add C source for fakecloud_ui [skip ci]"
+            git push
+          fi
 
       - name: Read version
         id: ver
         run: |
-          V=$(grep -oP 'const version = "\K[^"]+' src/main.go)
+          V=$(grep -oP '#define VERSION "\K[^"]+' src/fakecloud_ui.c)
           [ -n "$V" ] || { echo 'version not found'; exit 1; }
           echo "version=$V" >> "$GITHUB_OUTPUT"
           echo "Building fakecloud $V"
 
-      - name: Build fakecloud_ui
-        working-directory: src
+      - name: Build fakecloud_ui (C + musl static)
         run: |
-          mkdir -p ../build
-          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags "-s -w" -o ../build/fakecloud_ui .
-          ls -l ../build/fakecloud_ui
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq musl-tools
+          python3 - <<'PY'
+          data = open('src/index.html', 'rb').read()
+          with open('src/index_html.h', 'w') as f:
+              f.write('static const unsigned char index_html[] = {\n')
+              for i in range(0, len(data), 12):
+                  f.write('  ' + ','.join('0x%02x' % b for b in data[i:i+12]) + ',\n')
+              f.write('};\n')
+              f.write('static const unsigned int index_html_len = %d;\n' % len(data))
+          PY
+          mkdir -p build
+          musl-gcc -static -Os -s -o build/fakecloud_ui src/fakecloud_ui.c
+          ls -l build/fakecloud_ui
+          file build/fakecloud_ui
 
       - name: Fetch fakecloud main binary
         env:
