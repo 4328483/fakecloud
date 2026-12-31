@@ -1,1 +1,292 @@
-__INDEX_PLACEHOLDER__
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fakecloud</title>
+<style>
+:root{
+  --bg:#0b1220; --card:#131c2e; --card2:#0f172a; --line:#1f2a44;
+  --text:#e5ecf6; --muted:#8ba0bf; --accent:#38bdf8; --green:#22c55e; --red:#ef4444; --amber:#f59e0b;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:-apple-system,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;font-size:20px}
+body{padding:22px 28px 60px}
+header{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.logo{width:46px;height:46px;border-radius:12px;background:linear-gradient(135deg,#2563eb,#0b1e4b);display:flex;align-items:center;justify-content:center;font-size:26px}
+h1{font-size:30px;margin:0;font-weight:700}
+.sub{color:var(--muted);font-size:16px;margin-top:2px}
+.pill{margin-left:auto;padding:8px 18px;border-radius:999px;font-size:18px;font-weight:600;background:#1e293b;color:var(--muted)}
+.pill.up{background:rgba(34,197,94,.15);color:#4ade80;border:1px solid rgba(34,197,94,.4)}
+.pill.down{background:rgba(239,68,68,.15);color:#f87171;border:1px solid rgba(239,68,68,.4)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:16px}
+.grid2{display:grid;grid-template-columns:1.15fr .85fr;gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.card h2{font-size:16px;color:var(--muted);font-weight:600;margin:0 0 8px;letter-spacing:.04em}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px dashed rgba(255,255,255,.06);font-size:18px}
+.kv:last-child{border-bottom:none}
+.kv span:first-child{color:var(--muted)}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px;word-break:break-all}
+.ok{color:#4ade80}.bad{color:#f87171}.warn{color:#fbbf24}
+.btns{display:flex;gap:12px;flex-wrap:wrap;margin:16px 0}
+button{appearance:none;border:1px solid var(--line);background:#1b2740;color:var(--text);font-size:19px;font-weight:600;padding:14px 22px;border-radius:12px;min-height:52px;cursor:pointer}
+button:active{transform:scale(.98)}
+button.primary{background:linear-gradient(135deg,#0ea5e9,#2563eb);border-color:transparent}
+button.danger{background:rgba(239,68,68,.16);border-color:rgba(239,68,68,.45);color:#fca5a5}
+button.ghost{background:transparent}
+button:disabled{opacity:.5}
+textarea{width:100%;height:360px;background:var(--card2);color:#dbeafe;border:1px solid var(--line);border-radius:12px;padding:14px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px;line-height:1.5;resize:vertical;outline:none}
+textarea:focus{border-color:var(--accent)}
+pre.log{margin:0;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:14px;line-height:1.45;max-height:360px;overflow:auto;color:#cbd5e1;white-space:pre-wrap;word-break:break-all}
+.msg{font-size:16px;min-height:24px;margin:8px 0;color:var(--muted)}
+.msg.ok{color:#4ade80}.msg.bad{color:#f87171}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.foot{color:var(--muted);font-size:14px;margin-top:18px}
+.hitbar{display:flex;align-items:center;gap:14px;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 18px;margin-bottom:16px;font-size:18px;transition:background .4s,border-color .4s}
+.hitbar .lab{color:var(--muted)}
+.hitbar .val{font-weight:600;word-break:break-all}
+.hitbar .val.ok{color:#4ade80}
+.hitbar .hitcount{white-space:nowrap;color:var(--muted)}
+.hitbar .hitcount b{color:#4ade80;font-size:24px;margin:0 3px}
+.hitbar.flash{animation:hitflash 1.8s ease-out}
+@keyframes hitflash{0%{background:rgba(34,197,94,.38);border-color:#4ade80;box-shadow:0 0 0 4px rgba(74,222,128,.28)}100%{background:var(--card);border-color:var(--line);box-shadow:none}}
+.badge{display:inline-block;margin-left:10px;padding:1px 10px;border-radius:999px;background:rgba(34,197,94,.15);border:1px solid rgba(34,197,94,.4);color:#4ade80;font-size:14px;font-weight:600;vertical-align:middle}
+#logCard.flashhdr h2{animation:hdrflash 1.8s ease-out}
+@keyframes hdrflash{0%{color:#4ade80}100%{color:var(--muted)}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">☁</div>
+  <div>
+    <h1>Fakecloud</h1>
+    <div class="sub">本地假云端控制台 · <span id="ver">-</span></div>
+  </div>
+  <div id="pill" class="pill">检测中…</div>
+</header>
+
+<div id="hitBanner" class="hitbar">
+  <div><span class="lab">最近一次车机命中：</span><span id="hitText" class="val">暂无</span></div>
+  <div class="hitcount">命中<b id="hitCount">0</b>次</div>
+</div>
+
+<div class="grid">
+  <div class="card">
+    <h2>服务</h2>
+    <div class="kv"><span>进程</span><span id="svcRun">-</span></div>
+    <div class="kv"><span>PID</span><span id="svcPid" class="mono">-</span></div>
+    <div class="kv"><span>127.0.0.1:443</span><span id="svcListen">-</span></div>
+    <div class="kv"><span>payload.md5</span><span id="svcMd5" class="mono">-</span></div>
+  </div>
+  <div class="card">
+    <h2>hosts / CA</h2>
+    <div class="kv"><span>/etc/hosts 挂载</span><span id="hostsMount">-</span></div>
+    <div class="kv"><span>api 映射</span><span id="hostsMap">-</span></div>
+    <div class="kv"><span>CA 挂载</span><span id="caMount">-</span></div>
+    <div class="kv"><span>CA 证书数</span><span id="caCount">-</span></div>
+  </div>
+  <div class="card">
+    <h2>配置</h2>
+    <div class="kv"><span>字节数</span><span id="plBytes">-</span></div>
+    <div class="kv"><span>修改时间</span><span id="plTime" class="mono">-</span></div>
+    <div class="kv"><span>sha256</span><span id="plSha" class="mono">-</span></div>
+    <div class="kv"><span>/var 可执行</span><span id="varExec">-</span></div>
+  </div>
+</div>
+
+<div class="btns">
+  <button class="primary" id="btnStart" onclick="ctl('start')">启动</button>
+  <button id="btnRestart" onclick="ctl('restart')">重启</button>
+  <button class="danger" id="btnStop" onclick="ctl('stop')">停止</button>
+  <button class="ghost" onclick="refresh()">刷新</button>
+  <button id="btnUpdCheck" onclick="checkUpdate(true)">检查更新</button>
+  <button class="primary" id="btnUpdApply" style="display:none" onclick="applyUpdate()">立即更新</button>
+</div>
+<div id="ctlMsg" class="msg"></div>
+<div id="updMsg" class="msg"></div>
+
+<div class="grid2">
+  <div class="card">
+    <h2>payload.json（保存后 fakecloud 自动热加载）</h2>
+    <textarea id="editor" spellcheck="false" autocomplete="off"></textarea>
+    <div class="row" style="margin-top:10px">
+      <button class="primary" id="btnSave" onclick="savePayload()">保存并热加载</button>
+      <button onclick="formatJSON()">格式化</button>
+      <button onclick="loadPayload()">重新载入</button>
+    </div>
+    <div id="plMsg" class="msg"></div>
+  </div>
+  <div class="card" id="logCard">
+    <h2>服务日志 /run/tesla/fakecloud/fakecloud_srv.log<span class="badge" id="logBadge">命中 0</span></h2>
+    <pre class="log" id="log">加载中…</pre>
+  </div>
+</div>
+
+<div class="foot">API：GET /api/status · GET|POST /api/payload · POST /api/start|restart|stop · GET /api/log · GET /api/hits · GET /api/update/check · POST /api/update/apply</div>
+
+<script>
+let payloadDirty = false;
+const $ = id => document.getElementById(id);
+const set = (id, text, cls) => { const e=$(id); e.textContent=text; e.className=cls||''; };
+
+async function refresh(){
+  try{
+    const r = await fetch('/api/status', {cache:'no-store'});
+    const s = await r.json();
+    $('ver').textContent = 'v' + s.version;
+    const up = s.service.listening && s.service.running;
+    const pill = $('pill');
+    pill.textContent = up ? '运行中' : '未运行';
+    pill.className = 'pill ' + (up ? 'up' : 'down');
+    set('svcRun', s.service.running ? '运行' : '未运行', s.service.running?'ok':'bad');
+    set('svcPid', String(s.service.pid || '-'), 'mono');
+    set('svcListen', s.service.listening ? 'LISTEN' : '无监听', s.service.listening?'ok':'bad');
+    set('svcMd5', (s.service.payload_md5||'-').slice(0,12), 'mono');
+    set('hostsMount', s.hosts.mounted ? '已挂载' : '未挂载', s.hosts.mounted?'ok':'warn');
+    set('hostsMap', s.hosts.mapped ? '有 127.0.0.1 映射' : '无映射', s.hosts.mapped?'ok':'warn');
+    set('caMount', s.ca.mounted ? '已挂载' : '未挂载', s.ca.mounted?'ok':'warn');
+    set('caCount', String(s.ca.cert_count), s.ca.cert_count>141?'ok':'warn');
+    set('plBytes', String(s.payload.bytes), '');
+    set('plTime', s.payload.mtime || '-', 'mono');
+    set('plSha', (s.payload.sha256||'-').slice(0,16)+'…', 'mono');
+    set('varExec', s.var_exec ? '是' : '否(noexec)', s.var_exec?'ok':'warn');
+  }catch(e){ const pill=$('pill'); pill.textContent='连接失败'; pill.className='pill down'; }
+}
+
+async function refreshLog(){
+  try{ const r = await fetch('/api/log?lines=60', {cache:'no-store'}); $('log').textContent = await r.text() || '（空）'; }catch(e){}
+}
+
+let lastHitKey = null;
+let hitInit = false;
+async function refreshHits(){
+  try{
+    const r = await fetch('/api/hits', {cache:'no-store'});
+    const h = await r.json();
+    const L = h.latest;
+    if(L){
+      let txt = L.time + ' · ' + L.method + ' ' + L.path;
+      if(L.status) txt += ' → ' + L.status;
+      if(L.size && L.size !== '0B' && L.status) txt += ' (' + L.size + ')';
+      $('hitText').textContent = txt;
+      $('hitText').className = 'val ok';
+    }else{
+      $('hitText').textContent = '暂无（车机还没有命中 payload）';
+      $('hitText').className = 'val';
+    }
+    $('hitCount').textContent = String(h.hits || 0);
+    $('logBadge').textContent = '命中 ' + (h.hits || 0);
+    const key = L ? (h.log_mtime + '|' + h.count + '|' + L.line) : '';
+    if(hitInit && L && key !== lastHitKey){
+      const bar = $('hitBanner'); bar.classList.remove('flash'); void bar.offsetWidth; bar.classList.add('flash');
+      const card = $('logCard'); card.classList.remove('flashhdr'); void card.offsetWidth; card.classList.add('flashhdr');
+      refreshLog();
+      setTimeout(()=>{ const lg = $('log'); if(lg) lg.scrollTop = lg.scrollHeight; }, 120);
+    }
+    lastHitKey = key;
+    hitInit = true;
+  }catch(e){}
+}
+
+async function loadPayload(){
+  try{
+    const r = await fetch('/api/payload', {cache:'no-store'});
+    $('editor').value = await r.text();
+    payloadDirty = false;
+    $('plMsg').textContent = ''; $('plMsg').className='msg';
+  }catch(e){ $('plMsg').textContent='读取失败: '+e; $('plMsg').className='msg bad'; }
+}
+
+async function savePayload(){
+  const text = $('editor').value.trim();
+  try{ JSON.parse(text); }catch(e){ $('plMsg').textContent='JSON 语法错误：'+e.message; $('plMsg').className='msg bad'; return; }
+  $('btnSave').disabled = true;
+  try{
+    const r = await fetch('/api/payload', {method:'POST', headers:{'Content-Type':'application/json'}, body:text});
+    const j = await r.json();
+    if(j.ok){ $('plMsg').textContent='已保存 '+j.bytes+' 字节，'+j.keys+' 项，md5='+j.md5+'（旧配置已备份为 payload.json.bak）'; $('plMsg').className='msg ok'; payloadDirty=false; refresh(); refreshLog(); }
+    else { $('plMsg').textContent='保存失败：'+(j.error||'未知错误'); $('plMsg').className='msg bad'; }
+  }catch(e){ $('plMsg').textContent='保存失败：'+e; $('plMsg').className='msg bad'; }
+  $('btnSave').disabled = false;
+}
+
+function formatJSON(){
+  try{ $('editor').value = JSON.stringify(JSON.parse($('editor').value), null, 2); $('plMsg').textContent='已格式化（未保存）'; $('plMsg').className='msg'; }
+  catch(e){ $('plMsg').textContent='JSON 语法错误：'+e.message; $('plMsg').className='msg bad'; }
+}
+
+async function ctl(action){
+  const msg = $('ctlMsg');
+  msg.textContent = (action==='stop' ? '正在停止…' : action==='start' ? '正在启动…' : '正在重启…'); msg.className='msg';
+  document.querySelectorAll('.btns button').forEach(b=>b.disabled=true);
+  try{
+    const r = await fetch('/api/'+action, {method:'POST'});
+    const j = await r.json();
+    msg.textContent = (j.ok ? '完成\n' : '失败：'+(j.error||'')+'\n') + (j.output||'');
+    msg.className = 'msg ' + (j.ok ? 'ok' : 'bad');
+    msg.style.whiteSpace = 'pre-wrap';
+  }catch(e){ msg.textContent = '请求失败：'+e; msg.className='msg bad'; }
+  document.querySelectorAll('.btns button').forEach(b=>b.disabled=false);
+  refresh(); refreshLog(); loadPayload();
+}
+
+$('editor').addEventListener('input', ()=>{ payloadDirty = true; });
+
+let pendingUpdate = null;
+function setUpd(text, cls){ const e=$('updMsg'); e.textContent=text||''; e.className='msg '+(cls||''); }
+
+async function checkUpdate(manual){
+  if(manual){ setUpd('正在检查更新…',''); $('btnUpdCheck').disabled = true; }
+  try{
+    const r = await fetch('/api/update/check', {cache:'no-store'});
+    const j = await r.json();
+    if(j.has_update){
+      pendingUpdate = j;
+      $('btnUpdApply').style.display = '';
+      $('btnUpdApply').textContent = '更新到 v' + j.latest;
+      let txt = '发现新版本 v' + j.latest + '（当前 v' + j.current + '）';
+      if(j.size) txt += ' · ' + (j.size/1048576).toFixed(2) + ' MB';
+      if(j.notes) txt += '\n' + j.notes;
+      setUpd(txt, 'ok');
+    }else if(j.ok){
+      pendingUpdate = null;
+      $('btnUpdApply').style.display = 'none';
+      if(manual) setUpd('已是最新版本 v' + j.current, 'ok');
+    }else{
+      pendingUpdate = null;
+      $('btnUpdApply').style.display = 'none';
+      if(manual) setUpd('检查更新失败：' + (j.error||'未知错误'), 'bad');
+    }
+  }catch(e){
+    if(manual) setUpd('检查更新失败：' + e, 'bad');
+  }
+  $('btnUpdCheck').disabled = false;
+}
+
+async function applyUpdate(){
+  if(!pendingUpdate) return;
+  if(!confirm('确定更新到 v' + pendingUpdate.latest + ' 吗？更新期间 fakecloud / 控制台会重启，payload.json 配置会保留。')) return;
+  $('btnUpdApply').disabled = true; $('btnUpdCheck').disabled = true;
+  setUpd('正在下载并安装 v' + pendingUpdate.latest + '…', '');
+  try{
+    const r = await fetch('/api/update/apply', {method:'POST'});
+    const j = await r.json();
+    if(j.ok && j.updated_to){
+      setUpd('已更新到 v' + j.updated_to + '（写入 ' + j.files + ' 个文件），控制台正在重启，约 2 秒后自动刷新…', 'ok');
+      setTimeout(()=>{ location.reload(); }, 4000);
+      return;
+    }
+    if(j.ok && j.up_to_date){ setUpd('已是最新版本 v' + j.current, 'ok'); }
+    else { setUpd('更新失败：' + (j.error||'未知错误'), 'bad'); }
+  }catch(e){ setUpd('更新失败：' + e, 'bad'); }
+  $('btnUpdApply').disabled = false; $('btnUpdCheck').disabled = false;
+}
+
+
+loadPayload().then(refresh).then(refreshLog).then(refreshHits).then(()=>checkUpdate(false));
+setInterval(refresh, 3000);
+setInterval(refreshLog, 3000);
+setInterval(refreshHits, 2000);
+</script>
+</body>
+</html>
