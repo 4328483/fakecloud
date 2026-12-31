@@ -1,8 +1,8 @@
 {
-  "version": "0.1.8",
-  "url": "https://github.com/4328483/fakecloud/releases/download/v0.1.8/fakecloud-0.1.8.tar.gz",
-  "sha256": "ea925523db3f15ba8dece3ff209b2f91af6170b2ecbdf2ffa9dbe89028c28ac9",
-  "size": 5238866,
-  "notes": "fix: 写入 fakecloud_ui 0.1.8 完整源码（含在线更新）",
-  "published_at": "2026-12-31T15:16:23Z"
+  "version": "0.1.9",
+  "url": "https://github.com/4328483/fakecloud/releases/download/v0.1.9/fakecloud-0.1.9.tar.gz",
+  "sha256": "a3f532f9777cb223f4cd8ed0c2ca4f2ec899f83fcd0aaad18a475a26882e9270",
+  "size": 2576431,
+  "notes": "chore: add C source for fakecloud_ui [skip ci]",
+  "published_at": "2026-12-31T15:32:23Z"
 }
