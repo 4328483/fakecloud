@@ -3,6 +3,6 @@
   "url": "https://github.com/4328483/fakecloud/releases/download/v0.1.9/fakecloud-0.1.9.tar.gz",
   "sha256": "a3f532f9777cb223f4cd8ed0c2ca4f2ec899f83fcd0aaad18a475a26882e9270",
   "size": 2576431,
-  "notes": "chore: add C source for fakecloud_ui [skip ci]",
+  "notes": "feat: fakecloud_ui 改用 C+musl 静态编译重写，体积 6.4MB → 130KB，全部接口与在线更新保持一致",
   "published_at": "2026-12-31T15:32:23Z"
 }
