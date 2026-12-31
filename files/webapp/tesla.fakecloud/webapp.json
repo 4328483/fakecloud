@@ -1,0 +1,35 @@
+{
+  "tesla.fakecloud": {
+    "title": "Fakecloud",
+    "url": "http://127.0.0.1:18888/",
+    "platforms": [
+      "ice",
+      "infoz"
+    ],
+    "regions": [
+      "CN"
+    ],
+    "useBrowserDeepLink": false,
+    "allowedUrls": [
+      "^http[s]*://127\\.0\\.0\\.1:18888/.*",
+      "^http[s]*://localhost:18888/.*"
+    ],
+    "showLoading": false,
+    "iconImage": "./icon.png",
+    "buttonImage": "",
+    "showInLauncher": true,
+    "appIconIsVisibleExpression": "{true}",
+    "allowInDrive": true,
+    "allowedWithBaseConnectivity": true,
+    "canMaximizeAppWindow": true,
+    "showAppWindowTopBar": true,
+    "appWindowDefaultOpensToMaximized": false,
+    "appWindowDefaultOpensToWindowed": true,
+    "isBackgroundMainlyDark": true,
+    "appWindowBackgroundColorDefinition": "#0b1220 #0b1220 #0b1220",
+    "verticalOffsetForTopAppWindowBar": 60,
+    "zoom": {
+      "default": 0.0
+    }
+  }
+}

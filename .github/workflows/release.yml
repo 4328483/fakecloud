@@ -1,0 +1,118 @@
+name: Build and Release fakecloud
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'files/**'
+      - '.github/workflows/release.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.23'
+          cache: false
+
+      - name: Read version
+        id: ver
+        run: |
+          V=$(grep -oP 'const version = "\K[^"]+' src/main.go)
+          [ -n "$V" ] || { echo 'version not found'; exit 1; }
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "Building fakecloud $V"
+
+      - name: Build fakecloud_ui
+        working-directory: src
+        run: |
+          mkdir -p ../build
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags "-s -w" -o ../build/fakecloud_ui .
+          ls -l ../build/fakecloud_ui
+
+      - name: Fetch fakecloud main binary
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FAKE_BIN_URL: https://aka.doubaocdn.com/s/VVlsLacJfN
+          FAKE_BIN_SHA: 76bc3129d3627acb40955dd58ce9b30954751312fce873533bc04b2dc6f31b73
+        run: |
+          mkdir -p build
+          get_from_cdn() { curl -fsSL --retry 3 -o build/fakecloud "$FAKE_BIN_URL"; }
+          get_from_prev() {
+            PREV=$(gh release list --limit 1 --json tagName -q '.[0].tagName')
+            [ -n "$PREV" ] || return 1
+            rm -rf prev && mkdir -p prev
+            gh release download "$PREV" -p 'fakecloud-*.tar.gz' -D prev --clobber
+            tar -xzf prev/fakecloud-*.tar.gz -C prev fakecloud/fakecloud
+            cp prev/fakecloud/fakecloud build/fakecloud
+          }
+          if get_from_cdn && echo "$FAKE_BIN_SHA  build/fakecloud" | sha256sum -c -; then
+            echo "fakecloud main binary: from cdn"
+          elif get_from_prev && echo "$FAKE_BIN_SHA  build/fakecloud" | sha256sum -c -; then
+            echo "fakecloud main binary: from previous release"
+          else
+            echo "fetch fakecloud main binary failed"; exit 1
+          fi
+
+      - name: Assemble package
+        run: |
+          V=${{ steps.ver.outputs.version }}
+          PKG=fakecloud
+          rm -rf "$PKG" && mkdir -p "$PKG/webapp/tesla.fakecloud"
+          cp build/fakecloud build/fakecloud_ui "$PKG/"
+          cp files/fakecloud_start.sh files/register_app.sh files/payload.json files/root-emsign.pem "$PKG/"
+          cp files/webapp/tesla.fakecloud/* "$PKG/webapp/tesla.fakecloud/"
+          base64 -d files/icon.png.b64 > "$PKG/webapp/tesla.fakecloud/icon.png"
+          chmod 755 "$PKG/fakecloud" "$PKG/fakecloud_ui" "$PKG/fakecloud_start.sh" "$PKG/register_app.sh" "$PKG/webapp/tesla.fakecloud/config"
+          chmod 644 "$PKG/payload.json" "$PKG/root-emsign.pem" "$PKG/webapp/tesla.fakecloud/webapp.json" "$PKG/webapp/tesla.fakecloud/icon.png" "$PKG/webapp/tesla.fakecloud"/webappLocData_*.json
+          (cd "$PKG" && sha256sum fakecloud fakecloud_ui fakecloud_start.sh register_app.sh payload.json root-emsign.pem webapp/tesla.fakecloud/* > sha256.txt)
+          tar --sort=name --mtime='2026-12-31 00:00:00Z' --owner=0 --group=0 --numeric-owner -czf "fakecloud-${V}.tar.gz" "$PKG"
+          sha256sum "fakecloud-${V}.tar.gz" > "fakecloud-${V}.tar.gz.sha256"
+          cat "fakecloud-${V}.tar.gz.sha256"
+          echo "V=$V" >> "$GITHUB_ENV"
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v$V"
+          NOTES=$(git log -1 --pretty=%B)
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "fakecloud-${V}.tar.gz" "fakecloud-${V}.tar.gz.sha256" --clobber
+          else
+            gh release create "$TAG" "fakecloud-${V}.tar.gz" "fakecloud-${V}.tar.gz.sha256" --title "fakecloud $TAG" --notes "$NOTES"
+          fi
+
+      - name: Update latest.json
+        run: |
+          TAR="fakecloud-${V}.tar.gz"
+          SHA=$(sha256sum "$TAR" | cut -d' ' -f1)
+          SIZE=$(stat -c%s "$TAR")
+          URL="https://github.com/4328483/fakecloud/releases/download/v${V}/${TAR}"
+          NOTES=$(git log -1 --pretty=%s)
+          python3 - "$V" "$URL" "$SHA" "$SIZE" "$NOTES" <<'PY'
+          import json, sys, datetime
+          v, url, sha, size, notes = sys.argv[1:6]
+          data = {
+              "version": v,
+              "url": url,
+              "sha256": sha,
+              "size": int(size),
+              "notes": notes,
+              "published_at": datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"),
+          }
+          open("latest.json", "w", encoding="utf-8").write(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add latest.json
+          git diff --cached --quiet || git commit -m "chore: update latest.json to v${V}"
+          git push
