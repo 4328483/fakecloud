@@ -62,3 +62,20 @@ sh fakecloud/uninstall.sh
 1. 更新 `VERSION` 与对应版本的预编译 `fakecloud` 二进制（同步更新工作流中的 URL 与 sha256）；
 2. push 到 `main`，Actions 自动同步源码、组装发布并更新 `latest.json`；
 3. 车机控制台点“检查更新”即可看到新版本。
+
+## 作者
+
+<p align="left">
+  <a href="https://github.com/4328483">
+    <img src="https://avatars.githubusercontent.com/u/44668957?v=4" width="88" alt="4328483">
+  </a>
+</p>
+
+**4328483** · [GitHub](https://github.com/4328483)
+
+专注特斯拉车机本地化工具开发，主要作品：
+
+- **fakecloud**：特斯拉车机本地假云端 + 本地 Web 控制台，支持在线更新
+- **patch-manager**：特斯拉 MCU（AMD）原生车机补丁管理器
+
+欢迎 Star、提交 Issue 或 PR 交流反馈。
