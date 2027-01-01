@@ -7,13 +7,13 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.1.15-38bdf8?style=flat-square" alt="version">
+  <img src="https://img.shields.io/badge/version-0.1.16-38bdf8?style=flat-square" alt="version">
   <img src="https://img.shields.io/badge/control-127.0.0.1%3A18888-22c55e?style=flat-square" alt="console">
   <img src="https://img.shields.io/badge/server-127.0.0.1%3A443-2563eb?style=flat-square" alt="server">
   <img src="https://img.shields.io/badge/platform-Tesla%20MCU%20(AMD)%20x86__64-f59e0b?style=flat-square" alt="platform">
 </p>
 
-Tesla 车机本地假云端：主服务（443 HTTPS）与本地 Web 控制台（`127.0.0.1:18888`）合并为单个可执行文件 `fakecloud`，支持 GitHub 在线更新。当前版本：`0.1.15`（版本号见根目录 `VERSION`）。
+Tesla 车机本地假云端：主服务（443 HTTPS）与本地 Web 控制台（`127.0.0.1:18888`）合并为单个可执行文件 `fakecloud`，支持 GitHub 在线更新。当前版本：`0.1.16`（版本号见根目录 `VERSION`）。
 
 ## 界面预览
 

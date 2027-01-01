@@ -14,10 +14,10 @@ permissions:
   contents: write
 
 env:
-  FAKE_BIN_URL: https://aka.doubaocdn.com/s/59KdDMFq6Z
-  FAKE_BIN_SHA: 91a6ef22a1804376acabddcfec708b7ca6ab72d8efb120c43b68c6a5739b2ba4
-  SRC_TAR_URL: https://aka.doubaocdn.com/s/lVQLIILbCl
-  SRC_TAR_SHA: 4901811d6c0510da31bd22edb8d863cecf2ee21bd4052f681c2990d9bbac6e60
+  FAKE_BIN_URL: https://aka.doubaocdn.com/s/sijD6DQ58D
+  FAKE_BIN_SHA: e5d8d083e9e5d8cfa4909deea32dbbe65f824eb56702510e462324e93d5e47a3
+  SRC_TAR_URL: https://aka.doubaocdn.com/s/ZxeyDotIwy
+  SRC_TAR_SHA: db7b28b6fcf1e302460a61f576d8c6505b6fd7d281adabe64b5b6c46747fef22
 
 jobs:
   release:
@@ -83,7 +83,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="v$V"
-          NOTES="fakecloud $V：统一单二进制（主服务+控制台）；操作提示中文化并自动消失；按钮按运行状态校验；更新镜像优先 gh-proxy.com / shturl.cc/s"
+          NOTES="fakecloud $V：修复控制台日志不随新日志更新；日志自动跟随最新并保留手动滚动位置；服务提示中文化并自动消失；按钮按运行状态校验；更新镜像优先 gh-proxy.com / shturl.cc/s"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "fakecloud-${V}.tar.gz" "fakecloud-${V}.tar.gz.sha256" --clobber
           else
@@ -96,7 +96,7 @@ jobs:
           SHA=$(sha256sum "$TAR" | cut -d' ' -f1)
           SIZE=$(stat -c%s "$TAR")
           URL="https://github.com/4328483/fakecloud/releases/download/v${V}/${TAR}"
-          NOTES="fakecloud $V：统一单二进制（主服务+控制台）；操作提示中文化并自动消失；按钮按运行状态校验；更新镜像优先 gh-proxy.com / shturl.cc/s"
+          NOTES="fakecloud $V：修复控制台日志不随新日志更新；日志自动跟随最新并保留手动滚动位置；服务提示中文化并自动消失；按钮按运行状态校验；更新镜像优先 gh-proxy.com / shturl.cc/s"
           python3 - "$V" "$URL" "$SHA" "$SIZE" "$NOTES" <<'PY'
           import json, sys, datetime
           v, url, sha, size, notes = sys.argv[1:6]
