@@ -1,8 +1,8 @@
 {
-  "version": "0.1.9",
-  "url": "https://github.com/4328483/fakecloud/releases/download/v0.1.9/fakecloud-0.1.9.tar.gz",
-  "sha256": "a3f532f9777cb223f4cd8ed0c2ca4f2ec899f83fcd0aaad18a475a26882e9270",
-  "size": 2576431,
-  "notes": "feat: fakecloud_ui 改用 C+musl 静态编译重写，体积 6.4MB → 130KB，全部接口与在线更新保持一致",
-  "published_at": "2026-12-31T15:32:23Z"
+  "version": "0.1.15",
+  "url": "https://github.com/4328483/fakecloud/releases/download/v0.1.15/fakecloud-0.1.15.tar.gz",
+  "sha256": "292e5f568679361dfff1df77bb527af10e4279a6d8e9cc00f79c355dbcabcbd9",
+  "size": 52009,
+  "notes": "fakecloud 0.1.15：统一单二进制（主服务+控制台）；操作提示中文化并自动消失；按钮按运行状态校验；更新镜像优先 gh-proxy.com / shturl.cc/s",
+  "published_at": "2027-01-01T06:12:12Z"
 }
