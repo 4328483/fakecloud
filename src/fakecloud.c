@@ -1126,7 +1126,7 @@ static int server_main(int argc, char **argv) {
 #include "hash.h"
 #include "index_html.h"
 
-#define VERSION "0.1.15"
+#define VERSION "0.1.16"
 
 static const char *cfg_listen = "127.0.0.1:18888";
 static const char *cfg_base = "/var/wany/fakecloud";

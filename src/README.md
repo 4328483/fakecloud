@@ -8,16 +8,16 @@
 - 控制台：`fakecloud ui -listen 127.0.0.1:18888 -unix /run/tesla/fakecloud/fakecloud_ui.sock -base /var/wany/fakecloud -run /run/tesla/fakecloud -start-script /var/wany/fakecloud/fakecloud_start.sh`
 - 兼容：以 `fakecloud_ui` 名称（符号链接或改名）启动时，也会进入控制台模式。
 
-控制台版本：0.1.15。
+控制台版本：0.1.16。
 
 ## 安装
 
 在车机上解压安装包后，以 root 执行：
 
 ```sh
-sh fakecloud-0.1.15/install.sh
+sh fakecloud-0.1.16/install.sh
 # 只安装不立即启动/注册图标：
-sh fakecloud-0.1.15/install.sh --no-start
+sh fakecloud-0.1.16/install.sh --no-start
 ```
 
 ## 卸载
@@ -25,7 +25,7 @@ sh fakecloud-0.1.15/install.sh --no-start
 在车机上以 root 执行：
 
 ```sh
-sh fakecloud-0.1.15/uninstall.sh
+sh fakecloud-0.1.16/uninstall.sh
 # 已安装到车机时也可以执行：
 sh /var/wany/fakecloud/uninstall.sh
 ```

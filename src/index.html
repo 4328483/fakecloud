@@ -67,7 +67,7 @@ pre.log{margin:0;background:var(--card2);border:1px solid var(--line);border-rad
     <div class="logo">☁</div>
     <div>
       <h1>Fakecloud</h1>
-      <div class="sub">本地假云端控制台 · <span id="ver">-</span></div>
+      <div class="sub">本地假云端控制台 · <span id="ver">-</span> · 作者：悦哥</div>
     </div>
   </div>
   <div class="top-actions">
@@ -137,7 +137,7 @@ pre.log{margin:0;background:var(--card2);border:1px solid var(--line);border-rad
 <div class="foot">API：GET /api/status · GET|POST /api/payload · POST /api/start|restart|stop · GET /api/log · GET /api/hits · GET /api/update/check · POST /api/update/apply</div>
 
 <script>
-const PAGE_VERSION = '0.1.15';
+const PAGE_VERSION = '0.1.16';
 let payloadDirty = false;
 let svcRunning = false, svcKnown = false, ctlBusy = false, ctlMsgTimer = null;
 let plMsgTimer = null, plReloading = false;
@@ -191,8 +191,20 @@ async function refresh(){
   }
 }
 
-async function refreshLog(){
-  try{ const r = await fetch('/api/log?lines=60', {cache:'no-store'}); $('log').textContent = await r.text() || '（空）'; }catch(e){}
+let lastLogText = null;
+async function refreshLog(forceBottom){
+  try{
+    const r = await fetch('/api/log?lines=60', {cache:'no-store'});
+    const text = (await r.text()) || '（空）';
+    const lg = $('log');
+    if(text === lastLogText) return;
+    const atBottom = lg.scrollHeight - lg.scrollTop - lg.clientHeight <= 24;
+    const oldTop = lg.scrollTop;
+    lg.textContent = text;
+    lastLogText = text;
+    if(forceBottom || atBottom) lg.scrollTop = lg.scrollHeight;
+    else lg.scrollTop = oldTop;
+  }catch(e){}
 }
 
 let lastHitKey = null;
@@ -218,7 +230,7 @@ async function refreshHits(){
     if(hitInit && L && key !== lastHitKey){
       const bar = $('hitBanner'); bar.classList.remove('flash'); void bar.offsetWidth; bar.classList.add('flash');
       const card = $('logCard'); card.classList.remove('flashhdr'); void card.offsetWidth; card.classList.add('flashhdr');
-      refreshLog();
+      refreshLog(true);
       setTimeout(()=>{ const lg = $('log'); if(lg) lg.scrollTop = lg.scrollHeight; }, 120);
     }
     lastHitKey = key;
