@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 840" width="1200" height="840">
+  <defs>
+    <linearGradient id="btn" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0ea5e9"/>
+      <stop offset="1" stop-color="#2563eb"/>
+    </linearGradient>
+    <linearGradient id="logo" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2563eb"/>
+      <stop offset="1" stop-color="#0b1e4b"/>
+    </linearGradient>
+    <style>
+      .sans{font-family:'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif}
+      .mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+      .card{fill:#131c2e;stroke:#1f2a44;stroke-width:1.5}
+      .h{font-size:16px;fill:#8ba0bf;font-weight:600;letter-spacing:.5px}
+      .k{font-size:18px;fill:#8ba0bf}
+      .v{font-size:18px;fill:#e5ecf6;font-weight:600}
+      .ok{fill:#4ade80}.warn{fill:#fbbf24}.bad{fill:#f87171}
+      .btn{fill:#1b2740;stroke:#1f2a44;stroke-width:1.5}
+      .btnt{font-size:18px;fill:#e5ecf6;font-weight:600}
+      .btnm{font-size:18px;fill:#7c8fae;font-weight:600}
+    </style>
+  </defs>
+  <rect width="1200" height="840" fill="#0b1220"/>
+  <!-- header -->
+  <rect x="38" y="40" width="50" height="50" rx="13" fill="url(#logo)"/>
+  <text x="63" y="74" text-anchor="middle" font-size="27" fill="#fff" class="sans">☁</text>
+  <text x="104" y="64" class="sans" font-size="30" font-weight="700" fill="#e5ecf6">Fakecloud</text>
+  <text x="105" y="90" class="sans" font-size="16" fill="#8ba0bf">本地假云端控制台 · v0.1.15</text>
+  <!-- action buttons -->
+  <g class="sans">
+    <rect x="560" y="42" width="84" height="48" rx="12" class="btn" opacity="0.5"/>
+    <text x="602" y="72" text-anchor="middle" class="btnm">启动</text>
+    <rect x="654" y="42" width="84" height="48" rx="12" class="btn"/>
+    <text x="696" y="72" text-anchor="middle" class="btnt">重启</text>
+    <rect x="748" y="42" width="84" height="48" rx="12" fill="#2a1c22" stroke="#7f1d1d" stroke-width="1.5"/>
+    <text x="790" y="72" text-anchor="middle" class="sans" font-size="18" font-weight="600" fill="#fca5a5">停止</text>
+    <rect x="842" y="42" width="84" height="48" rx="12" class="btn" fill="#0f172a"/>
+    <text x="884" y="72" text-anchor="middle" class="btnt">刷新</text>
+    <rect x="936" y="42" width="118" height="48" rx="12" class="btn"/>
+    <text x="995" y="72" text-anchor="middle" class="btnt">检查更新</text>
+    <rect x="1080" y="46" width="86" height="40" rx="20" fill="#0b2a1a" stroke="#14532d"/>
+    <circle cx="1100" cy="66" r="4" fill="#4ade80"/>
+    <text x="1122" y="72" text-anchor="middle" font-size="18" font-weight="600" fill="#4ade80">运行中</text>
+  </g>
+  <!-- hit bar -->
+  <rect x="38" y="122" width="1124" height="56" rx="14" class="card"/>
+  <text x="58" y="157" class="sans k">最近一次车机命中：</text>
+  <text x="214" y="157" class="sans" font-size="18" font-weight="600" fill="#4ade80">01-01 14:20:08 · POST /api/v1/autopilot → 200 (18KB)</text>
+  <text x="1142" y="157" text-anchor="end" class="sans" font-size="18" fill="#8ba0bf">命中 <tspan fill="#4ade80" font-size="24" font-weight="700">12</tspan> 次</text>
+  <!-- cards row -->
+  <g class="sans">
+    <rect x="38" y="194" width="366" height="176" rx="16" class="card"/>
+    <text x="58" y="224" class="h">服务</text>
+    <text x="58" y="258" class="k">进程</text><text x="386" y="258" text-anchor="end" class="v ok">运行</text>
+    <line x1="58" y1="270" x2="386" y2="270" stroke="#ffffff" stroke-opacity="0.06" stroke-dasharray="4 4"/>
+    <text x="58" y="294" class="k">PID</text><text x="386" y="294" text-anchor="end" class="v mono">7832</text>
+    <line x1="58" y1="306" x2="386" y2="306" stroke="#ffffff" stroke-opacity="0.06" stroke-dasharray="4 4"/>
+    <text x="58" y="330" class="k">127.0.0.1:443</text><text x="386" y="330" text-anchor="end" class="v ok">LISTEN</text>
+    <line x1="58" y1="342" x2="386" y2="342" stroke="#ffffff" stroke-opacity="0.06" stroke-dasharray="4 4"/>
+    <text x="58" y="362" class="k">payload.md5</text><text x="386" y="362" text-anchor="end" class="v mono">bcd6272bb46a</text>
+
+    <rect x="419" y="194" width="366" height="176" rx="16" class="card"/>
+    <text x="439" y="224" class="h">hosts / CA</text>
+    <text x="439" y="258" class="k">/etc/hosts 挂载</text><text x="767" y="258" text-anchor="end" class="v ok">已挂载</text>
+    <line x1="439" y1="270" x2="767" y2="270" stroke="#ffffff" stroke-opacity="0.06" stroke-dasharray="4 4"/>
+    <text x="439" y="294" class="k">api 映射</text><text x="767" y="294" text-anchor="end" class="v ok">有 127.0.0.1 映射</text>
+    <line x1="439" y1="306" x2="767" y2="306" stroke="#ffffff" stroke-opacity="0.06" stroke-dasharray="4 4"/>
+    <text x="439" y="330" class="k">CA 挂载</text><text x="767" y="330" text-anchor="end" class="v ok">已挂载</text>
+    <line x1="439" y1="342" x2="767" y2="342" stroke="#ffffff" stroke-opacity="0.06" stroke-dasharray="4 4"/>
+    <text x="439" y="362" class="k">CA 证书数</text><text x="767" y="362" text-anchor="end" class="v ok">142</text>
+
+    <rect x="800" y="194" width="362" height="176" rx="16" class="card"/>
+    <text x="820" y="224" class="h">配置</text>
+    <text x="820" y="258" class="k">字节数</text><text x="1144" y="258" text-anchor="end" class="v">1920</text>
+    <line x1="820" y1="270" x2="1144" y2="270" stroke="#ffffff" stroke-opacity="0.06" stroke-dasharray="4 4"/>
+    <text x="820" y="294" class="k">修改时间</text><text x="1144" y="294" text-anchor="end" class="v mono" font-size="15">01-01 14:18</text>
+    <line x1="820" y1="306" x2="1144" y2="306" stroke="#ffffff" stroke-opacity="0.06" stroke-dasharray="4 4"/>
+    <text x="820" y="330" class="k">sha256</text><text x="1144" y="330" text-anchor="end" class="v mono" font-size="14">271f7ed3933a8b3…</text>
+    <line x1="820" y1="342" x2="1144" y2="342" stroke="#ffffff" stroke-opacity="0.06" stroke-dasharray="4 4"/>
+    <text x="820" y="362" class="k">/var 可执行</text><text x="1144" y="362" text-anchor="end" class="v ok">是</text>
+  </g>
+  <!-- payload + log -->
+  <rect x="38" y="390" width="653" height="378" rx="16" class="card"/>
+  <text x="58" y="422" class="sans h">payload.json（保存后 fakecloud 自动热加载）</text>
+  <rect x="58" y="440" width="613" height="238" rx="12" fill="#0f172a" stroke="#1f2a44"/>
+  <text x="74" y="466" class="mono" font-size="14" fill="#dbeafe">{</text>
+  <text x="88" y="488" class="mono" font-size="14" fill="#dbeafe">"enable_wake_over_ip": true,</text>
+  <text x="88" y="510" class="mono" font-size="14" fill="#dbeafe">"default_carapi_keepalive": 600,</text>
+  <text x="88" y="532" class="mono" font-size="14" fill="#dbeafe">"audio_log_alsa_device_delay_verbose": false,</text>
+  <text x="88" y="554" class="mono" font-size="14" fill="#dbeafe">"disable_eng_voice_recording_uploads": true,</text>
+  <text x="88" y="576" class="mono" font-size="14" fill="#dbeafe">"enable_failure_log_upload": false,</text>
+  <text x="88" y="598" class="mono" font-size="14" fill="#dbeafe">"full_self_driving": true,</text>
+  <text x="88" y="620" class="mono" font-size="14" fill="#dbeafe">"fsd_stops_maps": true,</text>
+  <text x="88" y="642" class="mono" font-size="14" fill="#7dd3fc">…</text>
+  <text x="74" y="664" class="mono" font-size="14" fill="#dbeafe">}</text>
+  <g class="sans">
+    <rect x="58" y="694" width="174" height="46" rx="12" fill="url(#btn)"/>
+    <text x="145" y="723" text-anchor="middle" font-size="18" font-weight="600" fill="#fff">保存并热加载</text>
+    <rect x="244" y="694" width="88" height="46" rx="12" class="btn"/>
+    <text x="288" y="723" text-anchor="middle" class="btnt">格式化</text>
+    <rect x="344" y="694" width="108" height="46" rx="12" class="btn"/>
+    <text x="398" y="723" text-anchor="middle" class="btnt">重新载入</text>
+  </g>
+
+  <rect x="707" y="390" width="455" height="378" rx="16" class="card"/>
+  <text x="727" y="422" class="sans h">服务日志 /run/tesla/fakecloud/fakecloud_srv.log</text>
+  <rect x="841" y="404" width="80" height="24" rx="12" fill="#0b2a1a" stroke="#14532d"/>
+  <text x="881" y="421" text-anchor="middle" class="sans" font-size="13" font-weight="600" fill="#4ade80">命中 12</text>
+  <rect x="727" y="440" width="415" height="308" rx="12" fill="#0f172a" stroke="#1f2a44"/>
+  <g class="mono" font-size="13" fill="#cbd5e1">
+    <text x="743" y="466">2027/01/01 14:18:01 [payload] loaded</text>
+    <text x="743" y="488">‌/var/wany/fakecloud/payload.json bytes=1920</text>
+    <text x="743" y="506">md5=bcd6272bb46a3962bdc8011a284b22ab</text>
+    <text x="743" y="528">2027/01/01 14:18:01 [START] listening</text>
+    <text x="743" y="546">127.0.0.1:443 payload=1920 cert=142</text>
+    <text x="743" y="568" fill="#4ade80">2027/01/01 14:20:08 [HIT] POST</text>
+    <text x="743" y="586" fill="#4ade80">/api/v1/autopilot -&gt; 200 18KB</text>
+    <text x="743" y="608">2027/01/01 14:20:09 [payload] loaded</text>
+    <text x="743" y="626">‌/var/wany/fakecloud/payload.json bytes=1920</text>
+    <text x="743" y="644">md5=bcd6272bb46a3962bdc8011a284b22ab</text>
+    <text x="743" y="666">2027/01/01 14:20:09 [START] listening</text>
+    <text x="743" y="684">127.0.0.1:443 payload=1920 cert=142</text>
+    <text x="743" y="706" fill="#4ade80">2027/01/01 14:20:12 [HIT] POST</text>
+    <text x="743" y="724" fill="#4ade80">/api/v1/autopilot -&gt; 200 18KB</text>
+  </g>
+  <text x="38" y="804" class="sans" font-size="14" fill="#8ba0bf">API：GET /api/status · GET|POST /api/payload · POST /api/start|restart|stop · GET /api/log · GET /api/hits · GET /api/update/check · POST /api/update/apply</text>
+</svg>
