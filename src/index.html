@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <title>Fakecloud</title>
 <style>
 :root{
@@ -12,15 +15,17 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:-apple-system,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;font-size:20px}
 body{padding:22px 28px 60px}
-header{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+header{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:14px}
+.top-actions{display:flex;flex-direction:row;align-items:center;justify-content:flex-end;gap:40px;margin-left:auto;flex:1 1 auto}
 .logo{width:46px;height:46px;border-radius:12px;background:linear-gradient(135deg,#2563eb,#0b1e4b);display:flex;align-items:center;justify-content:center;font-size:26px}
 h1{font-size:30px;margin:0;font-weight:700}
 .sub{color:var(--muted);font-size:16px;margin-top:2px}
-.pill{margin-left:auto;padding:8px 18px;border-radius:999px;font-size:18px;font-weight:600;background:#1e293b;color:var(--muted)}
+.pill{padding:8px 18px;border-radius:999px;font-size:18px;font-weight:600;background:#1e293b;color:var(--muted)}
 .pill.up{background:rgba(34,197,94,.15);color:#4ade80;border:1px solid rgba(34,197,94,.4)}
 .pill.down{background:rgba(239,68,68,.15);color:#f87171;border:1px solid rgba(239,68,68,.4)}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:16px}
-.grid2{display:grid;grid-template-columns:1.15fr .85fr;gap:14px}
+.grid2{display:grid;grid-template-columns:1.15fr .85fr;gap:14px;margin-bottom:16px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
 .card h2{font-size:16px;color:var(--muted);font-weight:600;margin:0 0 8px;letter-spacing:.04em}
 .kv{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px dashed rgba(255,255,255,.06);font-size:18px}
@@ -28,7 +33,8 @@ h1{font-size:30px;margin:0;font-weight:700}
 .kv span:first-child{color:var(--muted)}
 .mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px;word-break:break-all}
 .ok{color:#4ade80}.bad{color:#f87171}.warn{color:#fbbf24}
-.btns{display:flex;gap:12px;flex-wrap:wrap;margin:16px 0}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin:0;justify-content:flex-end}
+.btns button{padding:12px 18px;min-height:48px;font-size:18px}
 button{appearance:none;border:1px solid var(--line);background:#1b2740;color:var(--text);font-size:19px;font-weight:600;padding:14px 22px;border-radius:12px;min-height:52px;cursor:pointer}
 button:active{transform:scale(.98)}
 button.primary{background:linear-gradient(135deg,#0ea5e9,#2563eb);border-color:transparent}
@@ -39,7 +45,7 @@ textarea{width:100%;height:360px;background:var(--card2);color:#dbeafe;border:1p
 textarea:focus{border-color:var(--accent)}
 pre.log{margin:0;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:14px;line-height:1.45;max-height:360px;overflow:auto;color:#cbd5e1;white-space:pre-wrap;word-break:break-all}
 .msg{font-size:16px;min-height:24px;margin:8px 0;color:var(--muted)}
-.msg.ok{color:#4ade80}.msg.bad{color:#f87171}
+.msg.ok{color:#4ade80}.msg.bad{color:#f87171}.msg:empty{display:none}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .foot{color:var(--muted);font-size:14px;margin-top:18px}
 .hitbar{display:flex;align-items:center;gap:14px;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 18px;margin-bottom:16px;font-size:18px;transition:background .4s,border-color .4s}
@@ -57,19 +63,35 @@ pre.log{margin:0;background:var(--card2);border:1px solid var(--line);border-rad
 </head>
 <body>
 <header>
-  <div class="logo">☁</div>
-  <div>
-    <h1>Fakecloud</h1>
-    <div class="sub">本地假云端控制台 · <span id="ver">-</span></div>
+  <div class="brand">
+    <div class="logo">☁</div>
+    <div>
+      <h1>Fakecloud</h1>
+      <div class="sub">本地假云端控制台 · <span id="ver">-</span></div>
+    </div>
   </div>
-  <div id="pill" class="pill">检测中…</div>
+  <div class="top-actions">
+    <div class="btns">
+  <button class="primary" id="btnStart" onclick="ctl('start')" disabled>启动</button>
+  <button id="btnRestart" onclick="ctl('restart')" disabled>重启</button>
+  <button class="danger" id="btnStop" onclick="ctl('stop')" disabled>停止</button>
+  <button class="ghost" onclick="reloadPage()">刷新</button>
+  <button id="btnUpdCheck" onclick="checkUpdate(true)">检查更新</button>
+  <button class="primary" id="btnUpdApply" style="display:none" onclick="applyUpdate()">立即更新</button>
+</div>
+    <div id="pill" class="pill">检测中…</div>
+  </div>
 </header>
+
+<div id="ctlMsg" class="msg"></div>
+<div id="updMsg" class="msg"></div>
+
+
 
 <div id="hitBanner" class="hitbar">
   <div><span class="lab">最近一次车机命中：</span><span id="hitText" class="val">暂无</span></div>
   <div class="hitcount">命中<b id="hitCount">0</b>次</div>
 </div>
-
 <div class="grid">
   <div class="card">
     <h2>服务</h2>
@@ -94,16 +116,6 @@ pre.log{margin:0;background:var(--card2);border:1px solid var(--line);border-rad
   </div>
 </div>
 
-<div class="btns">
-  <button class="primary" id="btnStart" onclick="ctl('start')">启动</button>
-  <button id="btnRestart" onclick="ctl('restart')">重启</button>
-  <button class="danger" id="btnStop" onclick="ctl('stop')">停止</button>
-  <button class="ghost" onclick="refresh()">刷新</button>
-  <button id="btnUpdCheck" onclick="checkUpdate(true)">检查更新</button>
-  <button class="primary" id="btnUpdApply" style="display:none" onclick="applyUpdate()">立即更新</button>
-</div>
-<div id="ctlMsg" class="msg"></div>
-<div id="updMsg" class="msg"></div>
 
 <div class="grid2">
   <div class="card">
@@ -125,32 +137,58 @@ pre.log{margin:0;background:var(--card2);border:1px solid var(--line);border-rad
 <div class="foot">API：GET /api/status · GET|POST /api/payload · POST /api/start|restart|stop · GET /api/log · GET /api/hits · GET /api/update/check · POST /api/update/apply</div>
 
 <script>
+const PAGE_VERSION = '0.1.15';
 let payloadDirty = false;
+let svcRunning = false, svcKnown = false, ctlBusy = false, ctlMsgTimer = null;
+let plMsgTimer = null, plReloading = false;
 const $ = id => document.getElementById(id);
 const set = (id, text, cls) => { const e=$(id); e.textContent=text; e.className=cls||''; };
+
+function reloadPage(){ location.href = '/?t=' + Date.now(); }
+
+function updateButtons(){
+  const bs = $('btnStart'), br = $('btnRestart'), bp = $('btnStop');
+  if(bs) bs.disabled = ctlBusy || !svcKnown || svcRunning;
+  if(br) br.disabled = ctlBusy || !svcKnown || !svcRunning;
+  if(bp) bp.disabled = ctlBusy || !svcKnown || !svcRunning;
+}
+
+function applyStatus(s){
+  if(s.version && s.version !== PAGE_VERSION && !plReloading){
+    plReloading = true;
+    reloadPage();
+    return;
+  }
+  $('ver').textContent = 'v' + s.version;
+  const up = !!(s.service.listening && s.service.running);
+  svcRunning = up; svcKnown = true;
+  updateButtons();
+  const pill = $('pill');
+  pill.textContent = up ? '运行中' : '未运行';
+  pill.className = 'pill ' + (up ? 'up' : 'down');
+  set('svcRun', s.service.running ? '运行' : '未运行', s.service.running?'ok':'bad');
+  set('svcPid', String(s.service.pid || '-'), 'mono');
+  set('svcListen', s.service.listening ? 'LISTEN' : '无监听', s.service.listening?'ok':'bad');
+  set('svcMd5', (s.service.payload_md5||'-').slice(0,12), 'mono');
+  set('hostsMount', s.hosts.mounted ? '已挂载' : '未挂载', s.hosts.mounted?'ok':'warn');
+  set('hostsMap', s.hosts.mapped ? '有 127.0.0.1 映射' : '无映射', s.hosts.mapped?'ok':'warn');
+  set('caMount', s.ca.mounted ? '已挂载' : '未挂载', s.ca.mounted?'ok':'warn');
+  set('caCount', String(s.ca.cert_count), s.ca.cert_count>141?'ok':'warn');
+  set('plBytes', String(s.payload.bytes), '');
+  set('plTime', s.payload.mtime || '-', 'mono');
+  set('plSha', (s.payload.sha256||'-').slice(0,16)+'…', 'mono');
+  set('varExec', s.var_exec ? '是' : '否(noexec)', s.var_exec?'ok':'warn');
+}
 
 async function refresh(){
   try{
     const r = await fetch('/api/status', {cache:'no-store'});
     const s = await r.json();
-    $('ver').textContent = 'v' + s.version;
-    const up = s.service.listening && s.service.running;
-    const pill = $('pill');
-    pill.textContent = up ? '运行中' : '未运行';
-    pill.className = 'pill ' + (up ? 'up' : 'down');
-    set('svcRun', s.service.running ? '运行' : '未运行', s.service.running?'ok':'bad');
-    set('svcPid', String(s.service.pid || '-'), 'mono');
-    set('svcListen', s.service.listening ? 'LISTEN' : '无监听', s.service.listening?'ok':'bad');
-    set('svcMd5', (s.service.payload_md5||'-').slice(0,12), 'mono');
-    set('hostsMount', s.hosts.mounted ? '已挂载' : '未挂载', s.hosts.mounted?'ok':'warn');
-    set('hostsMap', s.hosts.mapped ? '有 127.0.0.1 映射' : '无映射', s.hosts.mapped?'ok':'warn');
-    set('caMount', s.ca.mounted ? '已挂载' : '未挂载', s.ca.mounted?'ok':'warn');
-    set('caCount', String(s.ca.cert_count), s.ca.cert_count>141?'ok':'warn');
-    set('plBytes', String(s.payload.bytes), '');
-    set('plTime', s.payload.mtime || '-', 'mono');
-    set('plSha', (s.payload.sha256||'-').slice(0,16)+'…', 'mono');
-    set('varExec', s.var_exec ? '是' : '否(noexec)', s.var_exec?'ok':'warn');
-  }catch(e){ const pill=$('pill'); pill.textContent='连接失败'; pill.className='pill down'; }
+    applyStatus(s);
+  }catch(e){
+    svcKnown = false; updateButtons();
+    const pill=$('pill'); pill.textContent='连接失败'; pill.className='pill down';
+  }
 }
 
 async function refreshLog(){
@@ -193,47 +231,90 @@ async function loadPayload(){
     const r = await fetch('/api/payload', {cache:'no-store'});
     $('editor').value = await r.text();
     payloadDirty = false;
-    $('plMsg').textContent = ''; $('plMsg').className='msg';
-  }catch(e){ $('plMsg').textContent='读取失败: '+e; $('plMsg').className='msg bad'; }
+    setPlMsg('', 'msg', 0);
+  }catch(e){ setPlMsg('读取失败: '+e, 'msg bad', 8000); }
 }
 
 async function savePayload(){
   const text = $('editor').value.trim();
-  try{ JSON.parse(text); }catch(e){ $('plMsg').textContent='JSON 语法错误：'+e.message; $('plMsg').className='msg bad'; return; }
+  try{ JSON.parse(text); }catch(e){ setPlMsg('JSON 语法错误：'+e.message, 'msg bad', 8000); return; }
   $('btnSave').disabled = true;
   try{
     const r = await fetch('/api/payload', {method:'POST', headers:{'Content-Type':'application/json'}, body:text});
     const j = await r.json();
-    if(j.ok){ $('plMsg').textContent='已保存 '+j.bytes+' 字节，'+j.keys+' 项，md5='+j.md5+'（旧配置已备份为 payload.json.bak）'; $('plMsg').className='msg ok'; payloadDirty=false; refresh(); refreshLog(); }
-    else { $('plMsg').textContent='保存失败：'+(j.error||'未知错误'); $('plMsg').className='msg bad'; }
-  }catch(e){ $('plMsg').textContent='保存失败：'+e; $('plMsg').className='msg bad'; }
+    if(j.ok){ setPlMsg('已保存 '+j.bytes+' 字节，'+j.keys+' 项，md5='+j.md5+'（旧配置已备份为 payload.json.bak）', 'msg ok', 5000); payloadDirty=false; refresh(); refreshLog(); }
+    else { setPlMsg('保存失败：'+(j.error||'未知错误'), 'msg bad', 8000); }
+  }catch(e){ setPlMsg('保存失败：'+e, 'msg bad', 8000); }
   $('btnSave').disabled = false;
 }
 
 function formatJSON(){
-  try{ $('editor').value = JSON.stringify(JSON.parse($('editor').value), null, 2); $('plMsg').textContent='已格式化（未保存）'; $('plMsg').className='msg'; }
-  catch(e){ $('plMsg').textContent='JSON 语法错误：'+e.message; $('plMsg').className='msg bad'; }
+  try{ $('editor').value = JSON.stringify(JSON.parse($('editor').value), null, 2); setPlMsg('已格式化（未保存）', 'msg', 4000); }
+  catch(e){ setPlMsg('JSON 语法错误：'+e.message, 'msg bad', 8000); }
+}
+
+function setCtlMsg(text, cls, hideAfter){
+  const msg = $('ctlMsg');
+  if(ctlMsgTimer){ clearTimeout(ctlMsgTimer); ctlMsgTimer = null; }
+  msg.textContent = text || '';
+  msg.className = cls || 'msg';
+  msg.style.whiteSpace = (text && text.indexOf('\n') >= 0) ? 'pre-wrap' : '';
+  if(hideAfter && text){
+    ctlMsgTimer = setTimeout(()=>{
+      const m = $('ctlMsg');
+      if(m){ m.textContent=''; m.className='msg'; m.style.whiteSpace=''; }
+      ctlMsgTimer = null;
+    }, hideAfter);
+  }
+}
+
+function setPlMsg(text, cls, hideAfter){
+  const msg = $('plMsg');
+  if(plMsgTimer){ clearTimeout(plMsgTimer); plMsgTimer = null; }
+  msg.textContent = text || '';
+  msg.className = cls || 'msg';
+  if(hideAfter && text){
+    plMsgTimer = setTimeout(()=>{
+      const m = $('plMsg');
+      if(m){ m.textContent=''; m.className='msg'; }
+      plMsgTimer = null;
+    }, hideAfter);
+  }
 }
 
 async function ctl(action){
-  const msg = $('ctlMsg');
-  msg.textContent = (action==='stop' ? '正在停止…' : action==='start' ? '正在启动…' : '正在重启…'); msg.className='msg';
-  document.querySelectorAll('.btns button').forEach(b=>b.disabled=true);
+  if(ctlBusy) return;
+  if(!svcKnown){ setCtlMsg('正在检测服务状态，请稍候…', 'msg', 2500); return; }
+  if(action === 'start' && svcRunning){ setCtlMsg('服务已在运行，无需重复启动', 'msg', 3000); return; }
+  if((action === 'restart' || action === 'stop') && !svcRunning){ setCtlMsg('服务当前未运行', 'msg', 3000); return; }
+  ctlBusy = true; updateButtons();
+  setCtlMsg(action==='stop' ? '正在停止…' : action==='start' ? '正在启动…' : '正在重启…', 'msg', 0);
   try{
     const r = await fetch('/api/'+action, {method:'POST'});
     const j = await r.json();
-    msg.textContent = (j.ok ? '完成\n' : '失败：'+(j.error||'')+'\n') + (j.output||'');
-    msg.className = 'msg ' + (j.ok ? 'ok' : 'bad');
-    msg.style.whiteSpace = 'pre-wrap';
-  }catch(e){ msg.textContent = '请求失败：'+e; msg.className='msg bad'; }
-  document.querySelectorAll('.btns button').forEach(b=>b.disabled=false);
+    if(j.status) applyStatus(j.status);
+    const lines = [j.ok ? '操作完成' : '操作失败：' + (j.error || '未知错误')];
+    if(j.output) lines.push(j.output.replace(/\s+$/, ''));
+    setCtlMsg(lines.join('\n'), 'msg ' + (j.ok ? 'ok' : 'bad'), j.ok ? 5000 : 8000);
+  }catch(e){
+    setCtlMsg('请求失败：' + e, 'msg bad', 8000);
+  }
+  ctlBusy = false; updateButtons();
   refresh(); refreshLog(); loadPayload();
 }
 
 $('editor').addEventListener('input', ()=>{ payloadDirty = true; });
 
 let pendingUpdate = null;
-function setUpd(text, cls){ const e=$('updMsg'); e.textContent=text||''; e.className='msg '+(cls||''); }
+let updMsgTimer = null;
+function setUpd(text, cls){
+  const e=$('updMsg');
+  if(updMsgTimer){ clearTimeout(updMsgTimer); updMsgTimer=null; }
+  e.textContent=text||''; e.className='msg '+(cls||'');
+  if(text && cls){
+    updMsgTimer = setTimeout(()=>{ e.textContent=''; e.className='msg'; updMsgTimer=null; }, cls==='ok' ? 5000 : 8000);
+  }
+}
 
 async function checkUpdate(manual){
   if(manual){ setUpd('正在检查更新…',''); $('btnUpdCheck').disabled = true; }
