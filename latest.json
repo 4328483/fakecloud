@@ -1,8 +1,8 @@
 {
-  "version": "0.1.15",
-  "url": "https://github.com/4328483/fakecloud/releases/download/v0.1.15/fakecloud-0.1.15.tar.gz",
-  "sha256": "292e5f568679361dfff1df77bb527af10e4279a6d8e9cc00f79c355dbcabcbd9",
-  "size": 52009,
-  "notes": "fakecloud 0.1.15：统一单二进制（主服务+控制台）；操作提示中文化并自动消失；按钮按运行状态校验；更新镜像优先 gh-proxy.com / shturl.cc/s",
-  "published_at": "2027-01-01T06:12:12Z"
+  "version": "0.1.16",
+  "url": "https://github.com/4328483/fakecloud/releases/download/v0.1.16/fakecloud-0.1.16.tar.gz",
+  "sha256": "8e117ac7eb1b183f94dad188902f65495fae4443475f5378aa7fd3e3a4db7623",
+  "size": 52126,
+  "notes": "fakecloud 0.1.16：修复控制台日志不随新日志更新；日志自动跟随最新并保留手动滚动位置；服务提示中文化并自动消失；按钮按运行状态校验；更新镜像优先 gh-proxy.com / shturl.cc/s",
+  "published_at": "2027-01-01T10:36:43Z"
 }
