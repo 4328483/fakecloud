@@ -6,11 +6,18 @@ on:
     paths:
       - 'src/**'
       - 'files/**'
+      - 'VERSION'
       - '.github/workflows/release.yml'
   workflow_dispatch:
 
 permissions:
   contents: write
+
+env:
+  FAKE_BIN_URL: https://aka.doubaocdn.com/s/59KdDMFq6Z
+  FAKE_BIN_SHA: 91a6ef22a1804376acabddcfec708b7ca6ab72d8efb120c43b68c6a5739b2ba4
+  SRC_TAR_URL: https://aka.doubaocdn.com/s/lVQLIILbCl
+  SRC_TAR_SHA: 4901811d6c0510da31bd22edb8d863cecf2ee21bd4052f681c2990d9bbac6e60
 
 jobs:
   release:
@@ -18,84 +25,54 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Bootstrap C sources into repo
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          if [ ! -f src/fakecloud_ui.c ]; then
-            curl -fsSL --retry 3 -o src/fakecloud_ui.c https://aka.doubaocdn.com/s/9UVV7gaztZ
-            curl -fsSL --retry 3 -o src/hash_consts.h https://aka.doubaocdn.com/s/a4XuEsd5tX
-            curl -fsSL --retry 3 -o src/hash.h https://aka.doubaocdn.com/s/4ZIVOmsSxD
-            test -s src/fakecloud_ui.c
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add src/fakecloud_ui.c src/hash_consts.h src/hash.h
-            git commit -m "chore: add C source for fakecloud_ui [skip ci]"
-            git push
-          fi
-
       - name: Read version
         id: ver
         run: |
-          V=$(grep -oP '#define VERSION "\K[^"]+' src/fakecloud_ui.c)
-          [ -n "$V" ] || { echo 'version not found'; exit 1; }
+          V=$(tr -d '[:space:]' < VERSION)
+          [ -n "$V" ] || { echo 'VERSION is empty'; exit 1; }
           echo "version=$V" >> "$GITHUB_OUTPUT"
           echo "Building fakecloud $V"
 
-      - name: Build fakecloud_ui (C + musl static)
+      - name: Sync unified C source and scripts from source archive
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq musl-tools
-          python3 - <<'PY'
-          data = open('src/index.html', 'rb').read()
-          with open('src/index_html.h', 'w') as f:
-              f.write('static const unsigned char index_html[] = {\n')
-              for i in range(0, len(data), 12):
-                  f.write('  ' + ','.join('0x%02x' % b for b in data[i:i+12]) + ',\n')
-              f.write('};\n')
-              f.write('static const unsigned int index_html_len = %d;\n' % len(data))
-          PY
-          mkdir -p build
-          musl-gcc -static -Os -s -o build/fakecloud_ui src/fakecloud_ui.c
-          ls -l build/fakecloud_ui
-          file build/fakecloud_ui
-
-      - name: Fetch fakecloud main binary
-        env:
-          GH_TOKEN: ${{ github.token }}
-          FAKE_BIN_URL: https://aka.doubaocdn.com/s/VVlsLacJfN
-          FAKE_BIN_SHA: 76bc3129d3627acb40955dd58ce9b30954751312fce873533bc04b2dc6f31b73
-        run: |
-          mkdir -p build
-          get_from_cdn() { curl -fsSL --retry 3 -o build/fakecloud "$FAKE_BIN_URL"; }
-          get_from_prev() {
-            PREV=$(gh release list --limit 1 --json tagName -q '.[0].tagName')
-            [ -n "$PREV" ] || return 1
-            rm -rf prev && mkdir -p prev
-            gh release download "$PREV" -p 'fakecloud-*.tar.gz' -D prev --clobber
-            tar -xzf prev/fakecloud-*.tar.gz -C prev fakecloud/fakecloud
-            cp prev/fakecloud/fakecloud build/fakecloud
-          }
-          if get_from_cdn && echo "$FAKE_BIN_SHA  build/fakecloud" | sha256sum -c -; then
-            echo "fakecloud main binary: from cdn"
-          elif get_from_prev && echo "$FAKE_BIN_SHA  build/fakecloud" | sha256sum -c -; then
-            echo "fakecloud main binary: from previous release"
-          else
-            echo "fetch fakecloud main binary failed"; exit 1
+          TMP=/tmp/fakecloud-src
+          rm -rf "$TMP" && mkdir -p "$TMP"
+          curl -fsSL --retry 3 -o "$TMP/src.tar.gz" "$SRC_TAR_URL"
+          echo "$SRC_TAR_SHA  $TMP/src.tar.gz" | sha256sum -c -
+          tar -xzf "$TMP/src.tar.gz" -C "$TMP"
+          ROOT="$TMP/fakecloud"
+          for f in fakecloud.c index.html index_html.h embedded.h hash.h hash_consts.h Makefile README.md; do
+            cp "$ROOT/$f" "src/$f"
+          done
+          cp "$ROOT/fakecloud_start.sh" "$ROOT/install.sh" "$ROOT/uninstall.sh" files/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src files/install.sh files/uninstall.sh files/fakecloud_start.sh
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: sync unified fakecloud ${{ steps.ver.outputs.version }} source and scripts [skip ci]"
+            git push
           fi
+
+      - name: Fetch prebuilt unified fakecloud binary
+        run: |
+          mkdir -p build
+          curl -fsSL --retry 3 -o build/fakecloud "$FAKE_BIN_URL"
+          echo "$FAKE_BIN_SHA  build/fakecloud" | sha256sum -c -
+          chmod 755 build/fakecloud
+          ls -l build/fakecloud
 
       - name: Assemble package
         run: |
           V=${{ steps.ver.outputs.version }}
           PKG=fakecloud
           rm -rf "$PKG" && mkdir -p "$PKG/webapp/tesla.fakecloud"
-          cp build/fakecloud build/fakecloud_ui "$PKG/"
-          cp files/fakecloud_start.sh files/register_app.sh files/payload.json files/root-emsign.pem "$PKG/"
+          cp build/fakecloud "$PKG/"
+          cp files/fakecloud_start.sh files/install.sh files/uninstall.sh files/payload.json files/root-emsign.pem "$PKG/"
           cp files/webapp/tesla.fakecloud/* "$PKG/webapp/tesla.fakecloud/"
           base64 -d files/icon.png.b64 > "$PKG/webapp/tesla.fakecloud/icon.png"
-          chmod 755 "$PKG/fakecloud" "$PKG/fakecloud_ui" "$PKG/fakecloud_start.sh" "$PKG/register_app.sh" "$PKG/webapp/tesla.fakecloud/config"
+          chmod 755 "$PKG/fakecloud" "$PKG/fakecloud_start.sh" "$PKG/install.sh" "$PKG/uninstall.sh" "$PKG/webapp/tesla.fakecloud/config"
           chmod 644 "$PKG/payload.json" "$PKG/root-emsign.pem" "$PKG/webapp/tesla.fakecloud/webapp.json" "$PKG/webapp/tesla.fakecloud/icon.png" "$PKG/webapp/tesla.fakecloud"/webappLocData_*.json
-          (cd "$PKG" && sha256sum fakecloud fakecloud_ui fakecloud_start.sh register_app.sh payload.json root-emsign.pem webapp/tesla.fakecloud/* > sha256.txt)
+          (cd "$PKG" && sha256sum fakecloud fakecloud_start.sh uninstall.sh payload.json root-emsign.pem webapp/tesla.fakecloud/* > sha256.txt)
           tar --sort=name --mtime='2026-12-31 00:00:00Z' --owner=0 --group=0 --numeric-owner -czf "fakecloud-${V}.tar.gz" "$PKG"
           sha256sum "fakecloud-${V}.tar.gz" > "fakecloud-${V}.tar.gz.sha256"
           cat "fakecloud-${V}.tar.gz.sha256"
@@ -106,7 +83,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="v$V"
-          NOTES=$(git log -1 --pretty=%B)
+          NOTES="fakecloud $V：统一单二进制（主服务+控制台）；操作提示中文化并自动消失；按钮按运行状态校验；更新镜像优先 gh-proxy.com / shturl.cc/s"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "fakecloud-${V}.tar.gz" "fakecloud-${V}.tar.gz.sha256" --clobber
           else
@@ -119,7 +96,7 @@ jobs:
           SHA=$(sha256sum "$TAR" | cut -d' ' -f1)
           SIZE=$(stat -c%s "$TAR")
           URL="https://github.com/4328483/fakecloud/releases/download/v${V}/${TAR}"
-          NOTES=$(git log -1 --pretty=%s)
+          NOTES="fakecloud $V：统一单二进制（主服务+控制台）；操作提示中文化并自动消失；按钮按运行状态校验；更新镜像优先 gh-proxy.com / shturl.cc/s"
           python3 - "$V" "$URL" "$SHA" "$SIZE" "$NOTES" <<'PY'
           import json, sys, datetime
           v, url, sha, size, notes = sys.argv[1:6]

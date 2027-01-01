@@ -1,28 +1,41 @@
 # fakecloud 在线更新仓库
 
-Tesla 车机本地假云端 `fakecloud` + 控制台 `fakecloud_ui`（支持 GitHub 在线更新）。
+Tesla 车机本地假云端：主服务（443 HTTPS）与本地 Web 控制台（`127.0.0.1:18888`）合并为单个可执行文件 `fakecloud`，支持 GitHub 在线更新。
+
+当前版本：`0.1.15`（版本号见根目录 `VERSION`）。
 
 ## 结构
 
-- `src/fakecloud_ui.c`：`fakecloud_ui` C 源码（控制台，musl 静态编译后约 110KB，版本号在文件顶部 `#define VERSION "0.1.9"`）
-- `src/hash.h`、`src/hash_consts.h`：内置 MD5 / SHA256 实现（更新校验与 payload 摘要用）
-- `src/index.html`：控制台页面（构建时内嵌进二进制）
-- `src/main.go`、`src/go.mod`：旧版 Go 实现（0.1.8，仅保留参考，不再参与构建）
-- `files/`：启动脚本 `fakecloud_start.sh`、磁贴注册 `register_app.sh`、`payload.json`、`root-emsign.pem`、WebApp 配置
-- `.github/workflows/release.yml`：push 到 main 时自动用 musl 静态编译 `fakecloud_ui`、组装 `fakecloud-<版本>.tar.gz`、发布 Release（tag `v<版本>`）并回写 `latest.json`
+- `src/fakecloud.c`：单二进制 C 源码（主服务 + 控制台 `ui` 模式）
+- `src/index.html`、`src/index_html.h`、`src/embedded.h`：控制台页面与内嵌证书等资源
+- `src/hash.h`、`src/hash_consts.h`：内置 MD5 / SHA256 实现
+- `src/Makefile`：源码编译入口（`make` 生成 `fakecloud`）
+- `files/fakecloud_start.sh`：车机启动脚本（同时启动主服务与控制台，按需注册启动器图标）
+- `files/install.sh`、`files/uninstall.sh`：车机安装与卸载脚本（中文输出）
+- `files/payload.json`、`files/root-emsign.pem`、`files/webapp/tesla.fakecloud/`：默认配置、根证书、WebApp 文件
+- `.github/workflows/release.yml`：push 到 main 后同步源码/脚本、校验预编译统一二进制、组装 `fakecloud-<版本>.tar.gz`、发布 Release（tag `v<版本>`）并回写 `latest.json`
 - `latest.json`：车机端更新清单（版本、下载地址、sha256、大小、更新说明）
+
+> `src/fakecloud_ui.c`、`src/main.go` 为旧架构遗留文件，不再参与构建。
 
 ## 车机端在线更新
 
-- 更新清单：`https://raw.githubusercontent.com/4328483/fakecloud/main/latest.json`（备用镜像 jsDelivr）
-- C 版下载依赖车机自带的 `curl`，没有则回退 `wget`；解压依赖 `tar`
+- 更新清单：`https://raw.githubusercontent.com/4328483/fakecloud/main/latest.json`
+- 优先使用实时 GitHub 镜像：`gh-proxy.com` → `shturl.cc/s` → `ghproxy.net` → `fastly.jsdelivr.net` → `gcore.jsdelivr.net`
+- 下载依赖车机自带 `curl`（无则回退 `wget`），解压依赖 `tar`
 - 控制台页面“检查更新”→“立即更新”：下载 Release 包、校验 sha256、解压替换 `/var/wany/fakecloud`（保留 `payload.json` 配置），再执行 `fakecloud_start.sh` 重启
 - 接口：`GET /api/update/check`、`POST /api/update/apply`
 
+## 安装 / 卸载
+
+```sh
+sh fakecloud/install.sh
+sh fakecloud/install.sh --no-start
+sh fakecloud/uninstall.sh
+```
+
 ## 发新版本
 
-1. 修改 `src/fakecloud_ui.c` 顶部的 `#define VERSION "x.y.z"`；
-2. push 到 `main`，Actions 自动构建发布并更新 `latest.json`；
+1. 更新 `VERSION` 与对应版本的预编译 `fakecloud` 二进制（同步更新工作流中的 URL 与 sha256）；
+2. push 到 `main`，Actions 自动同步源码、组装发布并更新 `latest.json`；
 3. 车机控制台点“检查更新”即可看到新版本。
-
-主服务 `fakecloud` 为预编译二进制（不在仓库源码内），构建时按固定 sha256 校验拉取。
