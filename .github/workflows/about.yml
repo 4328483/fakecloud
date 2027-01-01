@@ -1,0 +1,26 @@
+name: Update repository about
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/about.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Update description and topics
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          gh api -X PATCH "repos/$REPO" --input - <<'JSON'
+          {"description":"特斯拉车机本地假云端：单二进制主服务 + 本地 Web 控制台，支持 payload 热加载、hosts/CA 挂载与 GitHub 在线更新。","homepage":""}
+          JSON
+          gh api -X PUT "repos/$REPO/topics" --input - <<'JSON'
+          {"names":["tesla","fakecloud","tesla-mcu","c","linux","web-console","embedded","local-server","https","ota-update"]}
+          JSON
