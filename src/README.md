@@ -1,41 +1,41 @@
-# fakecloud (C 版，单二进制双模式)
+# fakecloud 0.1.21 源码（Go 主服务 + C 控制台）
 
-车机本地假云端：主服务（443 HTTPS）+ 本地 Web 控制台（127.0.0.1:18888）合并为一个可执行文件。
+车机本地假云端拆分为两个进程：
 
-## 模式
+- `fakecloud`：Go 原版主服务，监听 `127.0.0.1:443`，原生支持 HTTPS / HTTP/2，负责返回 `payload.json`、处理 `[HIT]`、`[STUB]`、`[STUB503]`、`[APE_BLOCKED]`、`[BLOCK-APE]` 日志。
+- `fakecloud_ui`：C 控制台界面，监听 `127.0.0.1:18888`，负责状态、日志、启停、payload 热加载和 GitHub 在线更新。
 
-- 主服务（默认）：`fakecloud -listen 127.0.0.1:443 -payload /var/wany/fakecloud/payload.json`
-- 控制台：`fakecloud ui -listen 127.0.0.1:18888 -unix /run/tesla/fakecloud/fakecloud_ui.sock -base /var/wany/fakecloud -run /run/tesla/fakecloud -start-script /var/wany/fakecloud/fakecloud_start.sh`
-- 兼容：以 `fakecloud_ui` 名称（符号链接或改名）启动时，也会进入控制台模式。
+## 目录
 
-控制台版本：0.1.16。
-
-## 安装
-
-在车机上解压安装包后，以 root 执行：
-
-```sh
-sh fakecloud-0.1.16/install.sh
-# 只安装不立即启动/注册图标：
-sh fakecloud-0.1.16/install.sh --no-start
-```
-
-## 卸载
-
-在车机上以 root 执行：
-
-```sh
-sh fakecloud-0.1.16/uninstall.sh
-# 已安装到车机时也可以执行：
-sh /var/wany/fakecloud/uninstall.sh
-```
-
-卸载会停止主服务和控制台、还原 `/etc/hosts` 与系统 CA、删除启动器图标，并移除 `/var/wany/fakecloud` 和 `/run/tesla/fakecloud`。
+- `fakecloud.c` / `index.html` / `index_html.h` / `embedded.h`：C 控制台
+- `go_srv_src/`：Go 主服务源码（`main.go`、`go.mod`、内嵌证书和默认 payload）
+- `Makefile`：编译 C 控制台和 Go 主服务
+- `fakecloud_start.sh`：车机启动脚本，按顺序启动 Go 主服务、C 控制台并绑定 hosts/CA、注入 dnsmasq
+- `install.sh` / `uninstall.sh`：车机安装与卸载脚本
+- `payload.json` / `root-emsign.pem`：默认配置与根证书
 
 ## 编译
 
 ```sh
-make
+make            # 生成 fakecloud_ui 与 go_srv_src/fakecloud
 ```
 
-产物为一个二进制 `fakecloud`。启动脚本 `fakecloud_start.sh` 会用同一个文件分别启动主服务和控制台，不需要单独的 `fakecloud_ui` 文件。
+也可以单独编译：
+
+```sh
+gcc -Os -s -Wno-deprecated-declarations -o fakecloud_ui fakecloud.c -lssl -lcrypto -lpthread
+cd go_srv_src && CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o fakecloud .
+```
+
+## 运行
+
+安装后由 `/var/wany/fakecloud/fakecloud_start.sh` 拉起：
+
+```sh
+/var/wany/fakecloud/fakecloud -listen 127.0.0.1:443 -payload /var/wany/fakecloud/payload.json
+/var/wany/fakecloud/fakecloud_ui ui -listen 127.0.0.1:18888 \
+  -unix /run/tesla/fakecloud/fakecloud_ui.sock -base /var/wany/fakecloud \
+  -run /run/tesla/fakecloud -start-script /var/wany/fakecloud/fakecloud_start.sh
+```
+
+版本号：`0.1.21`（C 控制台 `PAGE_VERSION` 与 VERSION 保持一致）。

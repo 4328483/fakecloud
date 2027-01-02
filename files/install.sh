@@ -35,15 +35,16 @@ mkdir -p "$DEST"
 rm -rf "$STAGE"
 mkdir "$STAGE"
 trap 'rm -rf "$STAGE"' EXIT
-cp -R fakecloud fakecloud_start.sh uninstall.sh payload.json root-emsign.pem sha256.txt webapp "$STAGE/"
+cp -R fakecloud fakecloud_ui fakecloud_start.sh uninstall.sh payload.json root-emsign.pem sha256.txt webapp "$STAGE/"
 cd "$STAGE"
 sha256sum -c sha256.txt >/dev/null || die "复制到 $DEST 失败，磁盘是否已满？"
 
 mkdir -p "$DEST/webapp/tesla.fakecloud"
-chmod 755 fakecloud fakecloud_start.sh uninstall.sh webapp/tesla.fakecloud/config
+chmod 755 fakecloud fakecloud_ui fakecloud_start.sh uninstall.sh webapp/tesla.fakecloud/config
 chmod 644 payload.json root-emsign.pem sha256.txt webapp/tesla.fakecloud/icon.png webapp/tesla.fakecloud/webapp.json webapp/tesla.fakecloud/webappLocData_en.json webapp/tesla.fakecloud/webappLocData_zh-CN.json
 
-mv -f fakecloud fakecloud_start.sh uninstall.sh root-emsign.pem sha256.txt "$DEST/"
+mv -f fakecloud fakecloud_ui fakecloud_start.sh uninstall.sh root-emsign.pem sha256.txt "$DEST/"
+rm -f "$DEST/fakecloud_srv"
 # Keep the existing user payload; only install the package copy on a fresh install.
 if [ ! -f "$DEST/payload.json" ]; then
     mv -f payload.json "$DEST/payload.json"

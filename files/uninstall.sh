@@ -62,7 +62,20 @@ for D in /proc/[0-9]*; do
     [ -r "$D/cmdline" ] || continue
     CMD=$(tr '\0' ' ' < "$D/cmdline" 2>/dev/null || true)
     case "$CMD" in
+        *"/fakecloud_ui "*) stop_pid "${D##*/}" 控制台 ;;
         *"/fakecloud ui "*) stop_pid "${D##*/}" 控制台 ;;
+    esac
+done
+
+# 停 dnsmasq hosts 注入守护
+if [ -f "$RUN/fakecloud_dns_watch.pid" ]; then
+    stop_pid "$(cat "$RUN/fakecloud_dns_watch.pid" 2>/dev/null || true)" "DNS 注入守护"
+fi
+for D in /proc/[0-9]*; do
+    [ -r "$D/cmdline" ] || continue
+    CMD=$(tr '\0' ' ' < "$D/cmdline" 2>/dev/null || true)
+    case "$CMD" in
+        *fakecloud_start.sh*--dns-watch*) stop_pid "${D##*/}" "DNS 注入守护" ;;
     esac
 done
 
@@ -91,9 +104,17 @@ unmount_fc_mount() {
 if unmount_fc_mount /etc/hosts; then
     echo "[fakecloud] 已还原 /etc/hosts"
 fi
+if unmount_fc_mount /etc/ssl/certs; then
+    echo "[fakecloud] 已还原系统 CA 目录"
+fi
 CA_FILE=/etc/ssl/certs/ca-certificates.crt
 if unmount_fc_mount "$CA_FILE"; then
     echo "[fakecloud] 已还原系统 CA"
+fi
+# 重启 dnsmasq，清除注入到其 minijail 命名空间的 hosts 映射
+if command -v sv >/dev/null 2>&1; then
+    sv restart /service/dnsmasq >/dev/null 2>&1 || sv restart dnsmasq >/dev/null 2>&1 || true
+    echo "[fakecloud] 已恢复车机 DNS 解析"
 fi
 if grep -q ' /tmp/fakecloud ' /proc/mounts 2>/dev/null; then
     umount /tmp/fakecloud

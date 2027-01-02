@@ -1,5 +1,5 @@
-// fakecloud (C 版): 车机本地假云端主服务（443 HTTPS）
-// 行为按原 Go 二进制恢复：feature_configuration 命中回 payload、热加载、APE 拦截、STUB 响应、[HIT] 日志
+// fakecloud_ui (C 版): 车机本地假云端控制台（127.0.0.1:18888）
+// 主服务（443 HTTPS）为独立的 Go 原版 fakecloud，原生支持 HTTP/2。
 #define _GNU_SOURCE
 #include <arpa/inet.h>
 #include <ctype.h>
@@ -1126,7 +1126,7 @@ static int server_main(int argc, char **argv) {
 #include "hash.h"
 #include "index_html.h"
 
-#define VERSION "0.1.16"
+#define VERSION "0.1.21"
 
 static const char *cfg_listen = "127.0.0.1:18888";
 static const char *cfg_base = "/var/wany/fakecloud";
@@ -1549,9 +1549,16 @@ static int hosts_mounted(void) {
     char p[512]; snprintf(p, sizeof(p), "%s/fakecloud_hosts", cfg_run);
     return same_file("/etc/hosts", p);
 }
-static int ca_mounted(void) {
+static int ca_dir_mounted(void) {
+    char p[512]; snprintf(p, sizeof(p), "%s/fakecloud_certs", cfg_run);
+    return same_file("/etc/ssl/certs", p);
+}
+static int ca_file_mounted(void) {
     char p[512]; snprintf(p, sizeof(p), "%s/fakecloud_ca.crt", cfg_run);
     return same_file("/etc/ssl/certs/ca-certificates.crt", p);
+}
+static int ca_mounted(void) {
+    return ca_dir_mounted() || ca_file_mounted();
 }
 static int var_exec(void) {
     size_t len = 0; char *b = read_file("/proc/mounts", &len);
@@ -1617,7 +1624,7 @@ static void build_status_json(sb_t *b) {
         for (char *line = strtok_r(hb, "\n", &save); line; line = strtok_r(NULL, "\n", &save)) {
             char *l = line; while (*l && isspace((unsigned char)*l)) l++;
             char *e = l + strlen(l); while (e > l && isspace((unsigned char)e[-1])) *--e = 0;
-            if (strstr(l, "api-prd.vn.cloud.tesla.cn")) {
+            if (strstr(l, "api-prd.vn.cloud.tesla.cn") || strstr(l, "api-ap-prd.vn.cloud.tesla.cn")) {
                 if (!first) sb_addc(&hlines, ',');
                 sb_json_str(&hlines, l); first = 0;
                 if (!strncmp(l, "127.0.0.1 ", 10)) mapped = 1;
@@ -2002,17 +2009,44 @@ static void handle_stop(int fd, int is_post) {
         if (pid_alive_fakecloud(pid)) kill(pid, SIGKILL);
         sb_addf(&out, "[控制台] 已停止主服务进程 %d\n", pid);
     } else sb_adds(&out, "[控制台] 主服务未在运行\n");
-    const char *targets[2] = { "/etc/hosts", "/etc/ssl/certs/ca-certificates.crt" };
-    int ours[2] = { hosts_mounted(), ca_mounted() };
-    for (int i = 0; i < 2; i++) {
-        if (ours[i]) {
-            sb_t o2; sb_init(&o2);
-            char *av[] = { "umount", (char *)targets[i], NULL };
-            int rc = run_capture(av, 5000, &o2);
-            if (rc == 0) sb_addf(&out, "[控制台] 已卸载 %s 挂载\n", targets[i]);
-            else sb_addf(&out, "[控制台] 卸载 %s 挂载失败（rc=%d）%s\n", targets[i], rc, o2.p ? o2.p : "");
-            sb_free(&o2);
-        } else sb_addf(&out, "[控制台] %s 未被 fakecloud 挂载\n", targets[i]);
+    int wp = read_pid_file("fakecloud_dns_watch.pid");
+    if (wp > 0 && pid_alive_fakecloud(wp)) {
+        kill(wp, SIGTERM);
+        for (int i = 0; i < 20; i++) { usleep(50 * 1000); if (kill(wp, 0) != 0) break; }
+        if (kill(wp, 0) == 0) kill(wp, SIGKILL);
+        sb_adds(&out, "[控制台] 已停止 dnsmasq 注入守护\n");
+    }
+    int hosts_was = hosts_mounted();
+    if (hosts_was) {
+        sb_t o2; sb_init(&o2);
+        char *av[] = { "umount", "/etc/hosts", NULL };
+        int rc = run_capture(av, 5000, &o2);
+        if (rc == 0) sb_adds(&out, "[控制台] 已卸载 /etc/hosts 挂载\n");
+        else sb_addf(&out, "[控制台] 卸载 /etc/hosts 挂载失败（rc=%d）%s\n", rc, o2.p ? o2.p : "");
+        sb_free(&o2);
+    } else sb_adds(&out, "[控制台] /etc/hosts 未被 fakecloud 挂载\n");
+    if (ca_dir_mounted()) {
+        sb_t o2; sb_init(&o2);
+        char *av[] = { "umount", "/etc/ssl/certs", NULL };
+        int rc = run_capture(av, 5000, &o2);
+        if (rc == 0) sb_adds(&out, "[控制台] 已卸载系统 CA 目录挂载\n");
+        else sb_addf(&out, "[控制台] 卸载系统 CA 目录挂载失败（rc=%d）%s\n", rc, o2.p ? o2.p : "");
+        sb_free(&o2);
+    } else if (ca_file_mounted()) {
+        sb_t o2; sb_init(&o2);
+        char *av[] = { "umount", "/etc/ssl/certs/ca-certificates.crt", NULL };
+        int rc = run_capture(av, 5000, &o2);
+        if (rc == 0) sb_adds(&out, "[控制台] 已卸载系统 CA 文件挂载\n");
+        else sb_addf(&out, "[控制台] 卸载系统 CA 文件挂载失败（rc=%d）%s\n", rc, o2.p ? o2.p : "");
+        sb_free(&o2);
+    } else sb_adds(&out, "[控制台] 系统 CA 未被 fakecloud 挂载\n");
+    {
+        sb_t o3; sb_init(&o3);
+        char *av3[] = { "/bin/sh", (char *)cfg_start, "--dns-restore", NULL };
+        int rc3 = run_capture(av3, 5000, &o3);
+        if (o3.p && *o3.p) sb_adds(&out, o3.p);
+        else if (rc3 != 0) sb_addf(&out, "[控制台] 恢复车机 DNS 解析失败（rc=%d）\n", rc3);
+        sb_free(&o3);
     }
     if (!var_exec()) {
         char *av[] = { "mount", "-o", "remount,noexec,nosuid,nodev", "/var", NULL };
@@ -2140,8 +2174,8 @@ static void handle_update_apply(int fd, int is_post, const char *query) {
     }
     char srcroot[600]; snprintf(srcroot, sizeof(srcroot), "%s/fakecloud", tmpDir);
     if (!is_dir(srcroot)) snprintf(srcroot, sizeof(srcroot), "%s", tmpDir);
-    const char *reqs[] = { "fakecloud", "fakecloud_start.sh", "webapp/tesla.fakecloud/webapp.json" };
-    for (int i = 0; i < 3; i++) {
+    const char *reqs[] = { "fakecloud", "fakecloud_ui", "fakecloud_start.sh", "webapp/tesla.fakecloud/webapp.json" };
+    for (int i = 0; i < 4; i++) {
         char fp[1200]; snprintf(fp, sizeof(fp), "%s/%s", srcroot, reqs[i]);
         struct stat st;
         if (stat(fp, &st) != 0 || !S_ISREG(st.st_mode) || st.st_size == 0) {
@@ -2154,10 +2188,14 @@ static void handle_update_apply(int fd, int is_post, const char *query) {
         char msg[256]; snprintf(msg, sizeof(msg), "写入失败: %s", strerror(errno));
         respond_json_err(fd, 500, msg); sb_free(&dummy); return;
     }
-    const char *exes[2] = { "fakecloud", "fakecloud_start.sh" };
-    for (int i = 0; i < 2; i++) {
+    const char *exes[3] = { "fakecloud", "fakecloud_ui", "fakecloud_start.sh" };
+    for (int i = 0; i < 3; i++) {
         char fp[1200]; snprintf(fp, sizeof(fp), "%s/%s", cfg_base, exes[i]);
         chmod(fp, 0755);
+    }
+    {
+        char old_srv[1200]; snprintf(old_srv, sizeof(old_srv), "%s/fakecloud_srv", cfg_base);
+        unlink(old_srv);
     }
     unlink(tmpTar); rmtree(tmpDir);
     spawn_start_script();
