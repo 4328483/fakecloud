@@ -4,5 +4,5 @@
   "sha256": "fe567b97e0f3005a4834263ed0fcf4fe0eb5ac31420135ec4f78c29685b64fba",
   "size": 2556893,
   "notes": "fakecloud 0.1.21：Go 原版主服务 fakecloud（443 HTTPS，原生 HTTP/2）+ C 控制台 fakecloud_ui（127.0.0.1:18888）混合架构；修复控制台页面版本不一致导致的无限刷新；保留实时状态/日志、payload 热加载、启动器图标与 GitHub 在线更新；升级保留 payload.json。",
-  "published_at": "2027-01-02T02:02:05Z"
+  "published_at": "2027-01-02T02:04:07Z"
 }
