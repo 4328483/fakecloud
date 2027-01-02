@@ -35,9 +35,10 @@ jobs:
           echo "version=$V" >> "$GITHUB_OUTPUT"
           echo "Building fakecloud $V"
 
-      - name: Sync hybrid source, docs and scripts from source archive
+      - name: Sync hybrid source, docs, scripts and package
         run: |
           set -euo pipefail
+          V=${{ steps.ver.outputs.version }}
           TMP=/tmp/fakecloud-sync
           rm -rf "$TMP" && mkdir -p "$TMP/src" "$TMP/pkg"
           curl -fsSL --retry 3 -o "$TMP/src.tar.gz" "$SRC_TAR_URL"
@@ -59,30 +60,23 @@ jobs:
           echo "$PKG_SHA  $TMP/pkg.tar.gz" | sha256sum -c -
           tar -xzf "$TMP/pkg.tar.gz" -C "$TMP/pkg"
           PKGROOT="$TMP/pkg/fakecloud"
+          test -f "$PKGROOT/fakecloud"
+          test -f "$PKGROOT/fakecloud_ui"
           cp "$PKGROOT/payload.json" files/payload.json
           cp "$PKGROOT/root-emsign.pem" files/root-emsign.pem
           rm -rf files/webapp/tesla.fakecloud
           mkdir -p files/webapp/tesla.fakecloud
           cp -a "$PKGROOT/webapp/tesla.fakecloud/." files/webapp/tesla.fakecloud/
           base64 "$PKGROOT/webapp/tesla.fakecloud/icon.png" > files/icon.png.b64
+          mkdir -p build
+          cp "$TMP/pkg.tar.gz" "build/fakecloud-${V}.tar.gz"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A src files docs README.md
           if ! git diff --cached --quiet; then
-            git commit -m "chore: sync hybrid fakecloud ${{ steps.ver.outputs.version }} source, docs and scripts [skip ci]"
+            git commit -m "chore: sync hybrid fakecloud $${V} source, docs and scripts [skip ci]"
             git push
           fi
-
-      - name: Fetch verified hybrid package
-        run: |
-          set -euo pipefail
-          V=${{ steps.ver.outputs.version }}
-          rm -rf build && mkdir -p build
-          curl -fsSL --retry 3 -o "build/fakecloud-${V}.tar.gz" "$PKG_URL"
-          echo "$PKG_SHA  build/fakecloud-${V}.tar.gz" | sha256sum -c -
-          tar -tzf "build/fakecloud-${V}.tar.gz" | grep -q '^fakecloud/fakecloud$'
-          tar -tzf "build/fakecloud-${V}.tar.gz" | grep -q '^fakecloud/fakecloud_ui$'
-          ls -l "build/fakecloud-${V}.tar.gz"
 
       - name: Publish release
         env:
@@ -91,6 +85,10 @@ jobs:
           set -euo pipefail
           V=${{ steps.ver.outputs.version }}
           TAR="fakecloud-${V}.tar.gz"
+          ls -l "build/$TAR"
+          tar -tzf "build/$TAR" > /tmp/pkglist.txt
+          grep -qx 'fakecloud/fakecloud' /tmp/pkglist.txt
+          grep -qx 'fakecloud/fakecloud_ui' /tmp/pkglist.txt
           sha256sum "build/$TAR" > "build/$TAR.sha256"
           TAG="v$V"
           NOTES="fakecloud $V：Go 原版主服务 fakecloud（443 HTTPS，原生 HTTP/2）+ C 控制台 fakecloud_ui（127.0.0.1:18888）混合架构；修复控制台页面版本不一致导致的无限刷新；保留实时状态/日志、payload 热加载、启动器图标与 GitHub 在线更新；升级保留 payload.json。"
