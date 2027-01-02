@@ -6,6 +6,8 @@ on:
     paths:
       - 'src/**'
       - 'files/**'
+      - 'docs/**'
+      - 'README.md'
       - 'VERSION'
       - '.github/workflows/release.yml'
   workflow_dispatch:
@@ -14,10 +16,10 @@ permissions:
   contents: write
 
 env:
-  FAKE_BIN_URL: https://aka.doubaocdn.com/s/sijD6DQ58D
-  FAKE_BIN_SHA: e5d8d083e9e5d8cfa4909deea32dbbe65f824eb56702510e462324e93d5e47a3
-  SRC_TAR_URL: https://aka.doubaocdn.com/s/ZxeyDotIwy
-  SRC_TAR_SHA: db7b28b6fcf1e302460a61f576d8c6505b6fd7d281adabe64b5b6c46747fef22
+  PKG_URL: https://aka.doubaocdn.com/s/H1VUynE46n
+  PKG_SHA: fe567b97e0f3005a4834263ed0fcf4fe0eb5ac31420135ec4f78c29685b64fba
+  SRC_TAR_URL: https://aka.doubaocdn.com/s/Ryb8cXk7O0
+  SRC_TAR_SHA: fb816cf40618580b28a1fc79b98f4d2bae8163a8960ce0bc431c75e789f09393
 
 jobs:
   release:
@@ -33,70 +35,80 @@ jobs:
           echo "version=$V" >> "$GITHUB_OUTPUT"
           echo "Building fakecloud $V"
 
-      - name: Sync unified C source and scripts from source archive
+      - name: Sync hybrid source, docs and scripts from source archive
         run: |
-          TMP=/tmp/fakecloud-src
-          rm -rf "$TMP" && mkdir -p "$TMP"
+          set -euo pipefail
+          TMP=/tmp/fakecloud-sync
+          rm -rf "$TMP" && mkdir -p "$TMP/src" "$TMP/pkg"
           curl -fsSL --retry 3 -o "$TMP/src.tar.gz" "$SRC_TAR_URL"
           echo "$SRC_TAR_SHA  $TMP/src.tar.gz" | sha256sum -c -
-          tar -xzf "$TMP/src.tar.gz" -C "$TMP"
-          ROOT="$TMP/fakecloud"
+          tar -xzf "$TMP/src.tar.gz" -C "$TMP/src"
+          ROOT="$TMP/src/fakecloud"
           for f in fakecloud.c index.html index_html.h embedded.h hash.h hash_consts.h Makefile README.md; do
             cp "$ROOT/$f" "src/$f"
           done
-          cp "$ROOT/fakecloud_start.sh" "$ROOT/install.sh" "$ROOT/uninstall.sh" files/
+          rm -rf src/go_srv_src
+          cp -R "$ROOT/go_srv_src" src/go_srv_src
+          git rm -q -f src/fakecloud_ui.c src/main.go 2>/dev/null || true
+          cp "$ROOT/fakecloud_start.sh" "$ROOT/install.sh" "$ROOT/uninstall.sh" "$ROOT/payload.json" files/
+          cp "$ROOT/repo/README.md" README.md
+          mkdir -p docs
+          cp -R "$ROOT/repo/docs/." docs/
+          git rm -q -f files/register_app.sh 2>/dev/null || true
+          curl -fsSL --retry 3 -o "$TMP/pkg.tar.gz" "$PKG_URL"
+          echo "$PKG_SHA  $TMP/pkg.tar.gz" | sha256sum -c -
+          tar -xzf "$TMP/pkg.tar.gz" -C "$TMP/pkg"
+          PKGROOT="$TMP/pkg/fakecloud"
+          cp "$PKGROOT/payload.json" files/payload.json
+          cp "$PKGROOT/root-emsign.pem" files/root-emsign.pem
+          rm -rf files/webapp/tesla.fakecloud
+          mkdir -p files/webapp/tesla.fakecloud
+          cp -a "$PKGROOT/webapp/tesla.fakecloud/." files/webapp/tesla.fakecloud/
+          base64 "$PKGROOT/webapp/tesla.fakecloud/icon.png" > files/icon.png.b64
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add src files/install.sh files/uninstall.sh files/fakecloud_start.sh
+          git add -A src files docs README.md
           if ! git diff --cached --quiet; then
-            git commit -m "chore: sync unified fakecloud ${{ steps.ver.outputs.version }} source and scripts [skip ci]"
+            git commit -m "chore: sync hybrid fakecloud ${{ steps.ver.outputs.version }} source, docs and scripts [skip ci]"
             git push
           fi
 
-      - name: Fetch prebuilt unified fakecloud binary
+      - name: Fetch verified hybrid package
         run: |
-          mkdir -p build
-          curl -fsSL --retry 3 -o build/fakecloud "$FAKE_BIN_URL"
-          echo "$FAKE_BIN_SHA  build/fakecloud" | sha256sum -c -
-          chmod 755 build/fakecloud
-          ls -l build/fakecloud
-
-      - name: Assemble package
-        run: |
+          set -euo pipefail
           V=${{ steps.ver.outputs.version }}
-          PKG=fakecloud
-          rm -rf "$PKG" && mkdir -p "$PKG/webapp/tesla.fakecloud"
-          cp build/fakecloud "$PKG/"
-          cp files/fakecloud_start.sh files/install.sh files/uninstall.sh files/payload.json files/root-emsign.pem "$PKG/"
-          cp files/webapp/tesla.fakecloud/* "$PKG/webapp/tesla.fakecloud/"
-          base64 -d files/icon.png.b64 > "$PKG/webapp/tesla.fakecloud/icon.png"
-          chmod 755 "$PKG/fakecloud" "$PKG/fakecloud_start.sh" "$PKG/install.sh" "$PKG/uninstall.sh" "$PKG/webapp/tesla.fakecloud/config"
-          chmod 644 "$PKG/payload.json" "$PKG/root-emsign.pem" "$PKG/webapp/tesla.fakecloud/webapp.json" "$PKG/webapp/tesla.fakecloud/icon.png" "$PKG/webapp/tesla.fakecloud"/webappLocData_*.json
-          (cd "$PKG" && sha256sum fakecloud fakecloud_start.sh uninstall.sh payload.json root-emsign.pem webapp/tesla.fakecloud/* > sha256.txt)
-          tar --sort=name --mtime='2026-12-31 00:00:00Z' --owner=0 --group=0 --numeric-owner -czf "fakecloud-${V}.tar.gz" "$PKG"
-          sha256sum "fakecloud-${V}.tar.gz" > "fakecloud-${V}.tar.gz.sha256"
-          cat "fakecloud-${V}.tar.gz.sha256"
-          echo "V=$V" >> "$GITHUB_ENV"
+          rm -rf build && mkdir -p build
+          curl -fsSL --retry 3 -o "build/fakecloud-${V}.tar.gz" "$PKG_URL"
+          echo "$PKG_SHA  build/fakecloud-${V}.tar.gz" | sha256sum -c -
+          tar -tzf "build/fakecloud-${V}.tar.gz" | grep -q '^fakecloud/fakecloud$'
+          tar -tzf "build/fakecloud-${V}.tar.gz" | grep -q '^fakecloud/fakecloud_ui$'
+          ls -l "build/fakecloud-${V}.tar.gz"
 
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
+          V=${{ steps.ver.outputs.version }}
+          TAR="fakecloud-${V}.tar.gz"
+          sha256sum "build/$TAR" > "build/$TAR.sha256"
           TAG="v$V"
-          NOTES="fakecloud $V：修复控制台日志不随新日志更新；日志自动跟随最新并保留手动滚动位置；服务提示中文化并自动消失；按钮按运行状态校验；更新镜像优先 gh-proxy.com / shturl.cc/s"
+          NOTES="fakecloud $V：Go 原版主服务 fakecloud（443 HTTPS，原生 HTTP/2）+ C 控制台 fakecloud_ui（127.0.0.1:18888）混合架构；修复控制台页面版本不一致导致的无限刷新；保留实时状态/日志、payload 热加载、启动器图标与 GitHub 在线更新；升级保留 payload.json。"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "fakecloud-${V}.tar.gz" "fakecloud-${V}.tar.gz.sha256" --clobber
+            gh release upload "$TAG" "build/$TAR" "build/$TAR.sha256" --clobber
           else
-            gh release create "$TAG" "fakecloud-${V}.tar.gz" "fakecloud-${V}.tar.gz.sha256" --title "fakecloud $TAG" --notes "$NOTES"
+            gh release create "$TAG" "build/$TAR" "build/$TAR.sha256" --title "fakecloud $TAG" --notes "$NOTES"
           fi
 
       - name: Update latest.json
         run: |
+          set -euo pipefail
+          V=${{ steps.ver.outputs.version }}
           TAR="fakecloud-${V}.tar.gz"
-          SHA=$(sha256sum "$TAR" | cut -d' ' -f1)
-          SIZE=$(stat -c%s "$TAR")
+          SHA=$(sha256sum "build/$TAR" | cut -d' ' -f1)
+          SIZE=$(stat -c%s "build/$TAR")
           URL="https://github.com/4328483/fakecloud/releases/download/v${V}/${TAR}"
-          NOTES="fakecloud $V：修复控制台日志不随新日志更新；日志自动跟随最新并保留手动滚动位置；服务提示中文化并自动消失；按钮按运行状态校验；更新镜像优先 gh-proxy.com / shturl.cc/s"
+          NOTES="fakecloud $V：Go 原版主服务 fakecloud（443 HTTPS，原生 HTTP/2）+ C 控制台 fakecloud_ui（127.0.0.1:18888）混合架构；修复控制台页面版本不一致导致的无限刷新；保留实时状态/日志、payload 热加载、启动器图标与 GitHub 在线更新；升级保留 payload.json。"
           python3 - "$V" "$URL" "$SHA" "$SIZE" "$NOTES" <<'PY'
           import json, sys, datetime
           v, url, sha, size, notes = sys.argv[1:6]
@@ -113,5 +125,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add latest.json
-          git diff --cached --quiet || git commit -m "chore: update latest.json to v${V}"
-          git push
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: update latest.json to v${V}"
+            git push
+          fi
